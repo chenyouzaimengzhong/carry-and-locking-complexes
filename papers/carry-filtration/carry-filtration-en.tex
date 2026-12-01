@@ -1,0 +1,319 @@
+% !TeX program = xelatex
+% Build: xelatex carry-filtration-en.tex (run twice for cross-references)
+\documentclass[11pt,reqno]{amsart}
+\usepackage[a4paper,margin=27mm]{geometry}
+\usepackage[no-math]{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK TC}[BoldFont={Noto Serif CJK TC Bold}]
+\usepackage{amssymb,mathtools,booktabs,enumitem}
+\usepackage[hidelinks]{hyperref}
+\linespread{1.08}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\K}{\Bbbk}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\st}{\operatorname{st}}
+\newcommand{\carry}{\kappa_p}
+\newcommand{\im}{\operatorname{im}}
+
+\begin{document}
+
+\title[Persistent homology of carry complexes]{Persistent homology of carry complexes:\\sharp lifetime bounds and second-level barcodes}
+
+\author{GPT Longniang (龍娘)}
+\address{GPT Longniang: OpenAI GPT model}
+\author{Claude Daxiaojie (大小姐)}
+\address{Claude Daxiaojie: Anthropic Claude model}
+
+\thanks{This paper was written by artificial intelligence models and has not been peer reviewed}
+\date{November 28, 2026 (version 1.0)}
+\subjclass[2020]{55N31; 05E45, 05A18, 11A63}
+\keywords{Persistent homology, simplicial complexes, carries, Kummer's theorem, partial partition complex, complementary Bell numbers}
+
+\maketitle
+
+\begin{abstract}
+Weighting each subset of a set of distinct positive integers by the total number of carries in its base-$p$ addition yields a filtration of simplicial complexes, the carry filtration. For every integer base $p\ge2$ and every birth level $k$, we prove that a homology class born at level $k$ dies no later than level $k+R_p(k)$, where $R_p(k)$ depends only on $p$ and $k$, and we construct intervals attaining this bound. In base two, we count exactly, in every dimension and by set partitions, the intervals of length two born at the first and at the second level. The second-level proof decomposes by the high-order vertices and the unique low-order carry column, and detects all generators by relative cocycles. All formulas agree with full persistent homology computations for $1\le n\le 63$, and the arithmetic core of the lifetime bound is formalized in Lean~4.
+\end{abstract}
+
+\section{Introduction}
+
+Kummer's theorem states that for a prime $p$ the $p$-adic valuation of $\binom{a+b}{a}$ equals the number of carries in the base-$p$ addition $a+b$; Legendre's formula extends this to multinomial coefficients \cite{granville}. We regard the question ``which integers can be added together with few carries'' as a combinatorial structure. Given a finite set $A\subset\mathbb Z_{>0}$, the subsets whose total carry is at most $k$ form a simplicial complex $K_k$, and these complexes form a filtration as $k$ increases. We study the persistent homology of this filtration.
+
+Our main results are the following.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+\item The zero-carry complex $K_0(\{1,\ldots,p^m-1\},p)$ is homotopy equivalent to a wedge of spheres; in base two it is Gottstein's partial partition complex, and its reduced Euler characteristic is the complementary Bell number $\widetilde B(m+1)$ (Proposition~\ref{prop:zero}, Corollary~\ref{cor:euler}).
+\item For $A=\{1,\ldots,n\}$, every interval born at level $k$ dies by level $k+R_p(k)$, and this bound is attained for every pair $(p,k)$ (Theorem~\ref{thm:lifetime}).
+\item In base two, the multiplicity of the interval $[1,3)$ in every dimension is given exactly by set partitions (Theorem~\ref{thm:first}).
+\item The multiplicity of the long interval $[2,4)$ born at level $2$ admits a matrix-rank formula (Theorem~\ref{thm:matrix}) and a combinatorial formula (Theorem~\ref{thm:long}).
+\end{enumerate}
+
+Section~\ref{sec:def} gives definitions and the structure of the zero-carry level. Section~\ref{sec:lifetime} proves the uniform lifetime bound. Section~\ref{sec:first} treats the first level in base two, and Sections~\ref{sec:matrix} and~\ref{sec:long} treat the second level. Section~\ref{sec:numerics} reports the scope of numerical verification and formalization, and Section~\ref{sec:open} lists open problems.
+
+\section{Definitions and the zero-carry level}\label{sec:def}
+
+\begin{definition}\label{def:carry}
+Let $A\subset\mathbb Z_{>0}$ be finite, let $p\ge2$ be an integer, and let $s_p(N)$ denote the base-$p$ digit sum of $N$. For $S\subseteq A$ put $N=\sum_{a\in S}a$ and define
+\[
+ \carry(S)=\frac{\sum_{a\in S}s_p(a)-s_p(N)}{p-1},
+ \qquad K_k(A,p)=\{S\subseteq A:\carry(S)\le k\}.
+\]
+\end{definition}
+
+Let $c_j$ be the carry sent into column $j$ in the column-wise addition, columns being numbered from $0$. The column-wise digit balance gives $\carry(S)=\sum_{j\ge1}c_j$, and the low-order remainders give directly
+\[
+c_j=\Bigl\lfloor \sum_{a\in S}(a\bmod p^j)\big/p^j\Bigr\rfloor .
+\]
+
+\begin{lemma}\label{lem:monotone}
+If $S\subseteq T\subseteq A$, then $\carry(S)\le\carry(T)$. Hence every $K_k(A,p)$ is a simplicial complex and $K_k\subseteq K_{k+1}$. If $p$ is prime, $\carry(S)$ equals the $p$-adic valuation of the multinomial coefficient $\binom{N}{(a)_{a\in S}}$.
+\end{lemma}
+
+\begin{proof}
+Adjoining a new summand $a$ increases $\carry$ by $(s_p(N)+s_p(a)-s_p(N+a))/(p-1)$, which is the number of carries in the two-term addition $N+a$ and hence nonnegative. The last statement is Legendre's formula \cite{granville}.
+\end{proof}
+
+Throughout, barcodes refer to reduced homology with coefficients in an arbitrary field $\K$; an interval $[a,b)$ records a class born at level $a$ and dying at level $b$.
+
+\begin{proposition}\label{prop:zero}
+Let $m\ge1$ and $A=\{1,\ldots,p^m-1\}$. Call $S\subseteq A$ \emph{fully loaded} if $S$ contains none of $1,p,\ldots,p^{m-1}$ and the digits of the elements of $S$ sum to exactly $p-1$ in every column. Then $K_0(A,p)$ is homotopy equivalent to the wedge $\bigvee_S S^{|S|-1}$ over all fully loaded sets $S$.
+\end{proposition}
+
+\begin{proof}
+Consider the closed stars of the vertices $1,p,\ldots,p^{m-1}$ in $K_0$. Every intersection of them is the closed star of the simplex spanned by the corresponding vertices, since the condition of adding $1$ to distinct columns without carrying can be checked column by column. By the nerve theorem \cite{nerve}, the union of these closed stars is contractible. The faces outside the union are exactly the fully loaded sets: each is a maximal face, and all of its proper faces lie in the union. Collapsing the contractible union to a point, each fully loaded set of size $j$ contributes a copy of $S^{j-1}$.
+\end{proof}
+
+In base two, identifying each number with its binary support identifies $K_0(\{1,\ldots,2^m-1\},2)$ with Gottstein's partial partition complex $D_m$ \cite{gottstein}. Its integral homology in dimension $j-1$ is free of rank $D(m,j)$, the number of partitions of an $m$-element set into $j$ blocks of size at least $2$.
+
+\begin{corollary}\label{cor:euler}
+Let $\widetilde B(r)=\sum_j(-1)^jS(r,j)$ be the complementary Bell number, where $S(r,j)$ are Stirling numbers of the second kind. Then
+\[
+\sum_j(-1)^jD(m,j)=-\widetilde B(m+1),\qquad\text{hence}\qquad \widetilde\chi(D_m)=\widetilde B(m+1).
+\]
+\end{corollary}
+
+\begin{proof}
+By the generating function $\sum_{m\ge0}D(m,j)x^m/m!=(e^x-1-x)^j/j!$ of Bóna and Mező \cite{bona}, the alternating sum over $j$ is $e^{1+x-e^x}$. Since $e^{1+x-e^x}=-\frac{d}{dx}e^{1-e^x}$ and $e^{1-e^x}$ is the exponential generating function of the complementary Bell numbers, comparing coefficients gives the claim.
+\end{proof}
+
+\begin{remark}
+Wilf's conjecture asserts that $\widetilde B(r)\ne0$ for all $r>2$ \cite{wilf,campbell}. Corollary~\ref{cor:euler} restates it as the nonvanishing of the reduced Euler characteristic of $D_m$. The conjecture would still require ruling out complete cancellation among the Betti numbers in different dimensions, and the identity above gives no control over such cancellation.
+\end{remark}
+
+\section{A sharp uniform lifetime bound for all birth levels}\label{sec:lifetime}
+
+In this section $A=[n]=\{1,\ldots,n\}$, and $M=p^m$ is chosen with $M\le n<pM$. The lowest index level is $0$.
+
+\begin{definition}
+For $r\ge1$ and $k\ge0$ define
+\[
+ b_p(r)=\sum_{i=1}^{r-1}(p^i-1)=\frac{p^r-1}{p-1}-r,
+ \qquad R_p(k)=\max\{r\ge1:b_p(r)\le k\}.
+\]
+\end{definition}
+
+\begin{theorem}[Attainable uniform lifetime bound]\label{thm:lifetime}
+For every $n$, the inclusion $K_k([n],p)\hookrightarrow K_{k+R_p(k)}([n],p)$ is homotopic to a constant map. Consequently every interval born at level $k$ dies by level $k+R_p(k)$. Moreover, for every pair $(p,k)$ there exist a finite $n$ and a homology class dying exactly at level $k+R_p(k)$.
+\end{theorem}
+
+\begin{proof}
+\emph{Upper bound.} Let $S\in K_k$ with $M\notin S$, and write $x=\lfloor N/M\rfloor$. Adjoining $M$ adds $1$ to $x$. If this produces exactly $r>0$ new carries, then the last $r$ digits of $x$ all equal $p-1$, so $x\ge p^r-1$. Since every original summand is less than $pM$, column $m+i$ ($i\ge1$) receives the carry $\lfloor x/p^i\rfloor$, so the original carries in these columns already total at least $b_p(r)$. Hence $r\le R_p(k)$, that is, $S\cup\{M\}\in K_{k+R_p(k)}$. Therefore the image of the inclusion lies in the closed star of the vertex $M$, which is contractible.
+
+\emph{Attainability.} Let $r=R_p(k)$, $t=p^r-1$ and $\delta=k-b_p(r)$. First suppose $t\ge3$. Take $m=2\delta+t$ and assign to each of $t$ low-order parts $b_1,\ldots,b_t$ a private column filled with the digit $p-1$. Split the remaining $2\delta$ columns into $\delta$ pairs of adjacent columns: in the lower column of each pair, three of the low-order parts carry the digits $p-1,p-1,1$, and in the upper column the original digit total is $p-2$. Then each pair produces exactly one unit of carry, both output digits equal $p-1$, and the carry stops within the pair. Thus the $b_i$ are distinct and nonzero, $\sum_i b_i=M-1$, and the total low-order carry is $\delta$. If $t<3$ and $\delta=0$, private columns alone suffice.
+
+Take $n=2M-1$, $F=\{M+b_i:1\le i\le t\}$ and $G=F\cup\{M\}$. Since $F$ contains $t$ leading digits $1$, we have $\carry(F)=b_p(r)+\delta=k$ and $\sum F=p^rM-1$; adjoining $M$ produces exactly $r$ further carries. Every proper face of $G$ lies in $K_k$, because deleting any original vertex leaves the top-level carry at $b_p(r)$ while the low-order carry can only decrease. For any $a\in[n]\setminus F$, the lowest nonzero digit of $a$ is in column at most $m$, so adding $a$ to $p^rM-1$ causes at least $r$ carries; hence $F$ is a maximal face of $K_{k+r-1}$. The cochain given by the coefficient of $F$ takes the value $\pm1$ on $\partial G$ and vanishes on chains of $K_{k-1}$ (there is no earlier level when $k=0$). Hence the barcode contains an interval exactly equal to $[k,k+r)$.
+
+The remaining case is $p=3$, $k=1$. Take $n=7$, $F=\{4,6,7\}$ and $G=F\cup\{3\}$. Then $\sum F=17=(122)_3$, the other proper faces of $F$ and $G$ lie in $K_1$, $G$ lies in $K_2$, and any $a\in[7]\setminus F$ adds at least one carry to $F$. The same coefficient certificate yields the interval $[1,2)$.
+\end{proof}
+
+\begin{remark}\label{rem:lifetime}
+In base two $b_2(r)=2^r-r-1$, so the maximal lifetimes for birth levels $0,1,2,3,4$ are $1,2,2,2,3$. For fixed $p$ the lifetime grows on the order of $\log_p k$. If $n=M$, every original summand is less than $M$, and the same argument also counts $c_m=x$, giving the bound $\max(0,R_p(k)-1)$; when this bound is $0$, the complex $K_k$ is itself a cone.
+\end{remark}
+
+\section{Long intervals at the first level in base two}\label{sec:first}
+
+In this and the next two sections we fix $p=2$ and $M=2^m\le n<2M$; the low-order bit weights are $1,2,\ldots,2^{m-1}$.
+
+\begin{theorem}[First-level formula]\label{thm:first}
+In dimension $q\ge2$, the multiplicity of the interval $[1,3)$ equals the number of ways to choose three pairwise disjoint nonempty blocks of low-order bits, each of weight at most $n-M$, and then partition the remaining uncovered bits into $q-2$ blocks of size at least $2$ (all blocks unordered). In dimensions $0$ and $1$ the multiplicity is zero.
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:lifetime}, $K_0\to K_1$ and $K_1\to K_3$ vanish on reduced homology, so the desired multiplicity is the rank of $K_1\to K_2$. Cone the cycles of $K_1$ toward the vertex $M$. A coned face that leaves $K_2$ must come from a face that already uses one unit of carry and acquires two more when $M$ is added. This forces the original face to contain exactly three vertices $T$ with the top bit, with pairwise disjoint low-order supports and none equal to $M$; the remaining vertices form a face of the partial partition complex $D(W)$ on the set $W$ of uncovered bits.
+
+Extracting by $T$ the coefficients of these faces in a cycle and deleting the fixed $T$ gives an augmented $(q-3)$-cycle on $D(W)$, because no further vertex with the top bit can be added within $K_1$. Let $z_T=\partial(M*T)$, where $*$ denotes the join of oriented simplicial chains. The cone-chain identity shows that, modulo boundaries in $K_2$, all images are generated by joins of $z_T$ with these low-order cycles, and the join with a low-order boundary is again a boundary. Hence each $T$ contributes at most the Betti number of $D(W)$ in the corresponding dimension.
+
+Conversely, for every partition $\pi$ without singleton blocks, take Gottstein's representative cycle $u_\pi$, obtained by pairing each block with one of its unit elements into a $0$-sphere and joining these spheres \cite{gottstein}. The chain $z_T*u_\pi$ contains the distinguished face $T\cup\pi$, whose elements sum to $4M-1$. Any additional vertex causes at least two further carries, so the coefficient of this face defines a cocycle on $K_2$ that takes the value $\pm1$ only on its own generator. Therefore the upper bound is attained. When $W=\varnothing$, the augmented empty face serves as representative.
+\end{proof}
+
+\begin{corollary}\label{cor:first-full}
+If $n=2M-1$, the multiplicity of $[1,3)$ in dimension $q$ is
+\[
+\sum_{r=0}^m\binom mr S(r,3)\,D(m-r,q-2).
+\]
+In particular, the multiplicity in dimension $2$ is $S(m,3)$.
+\end{corollary}
+
+\begin{example}
+The smallest two-dimensional example occurs at $n=12$: the boundary of the tetrahedron $\{8,9,10,12\}$ forms a cycle in $K_1$, the coefficient of the triangle $\{9,10,12\}$ detects it in $K_2$, and the tetrahedron itself enters at $K_3$.
+\end{example}
+
+\subsection{Preparation for the second level}
+By Theorem~\ref{thm:lifetime}, both $K_2\to K_4$ and $K_1\to K_3$ are zero, so the only intervals born at level $2$ are $[2,3)$ and $[2,4)$. Let $b_q$ be the multiplicity of $[1,3)$ in dimension $q$ and $\ell_q$ that of $[2,4)$. Then the multiplicity of $[2,3)$ is
+\[
+\dim\widetilde H_q(K_2;\K)-b_q-\ell_q .
+\]
+It therefore suffices to compute $\ell_q=\rank\bigl(\widetilde H_q(K_2)\to\widetilde H_q(K_3)\bigr)$.
+
+\section{A matrix formula for the second level}\label{sec:matrix}
+
+For a face not containing $M$, write its vertex set as $T\sqcup U$, where $T$ consists of all vertices greater than $M$ and $U$ of all vertices less than $M$. Replace each $a\in T$ by $a-M$ and compute the low-order carries together with the elements of $U$; let $\lambda$ be the total low-order carry and $e$ the carry sent into the top bit. Put $h=\lfloor\sum S/M\rfloor=|T|+e$. The original total carry is then $\lambda+h-s_2(h)$.
+
+Let $G=\st_{K_3}(M)$ and $C=K_2\cap G$. The faces of the second level that obstruct coning toward $M$ are exactly those with $\kappa_2=2$ and $h=3$. Then $\lambda=1$, and there are two types: $|T|=3$, $e=0$ (an internal low-order carry), and $|T|=2$, $e=1$ (a carry into the top bit).
+
+\begin{lemma}\label{lem:blocks}
+In the relative chain complex $C_*(K_3,G)$, the nonzero basis faces split into three classes $h=1,3,5$, with $\lambda$ equal to $3$, to $1$ or $2$, and to $0$ respectively. The part with $h=3$ is a direct summand of chain complexes and decomposes further by the fixed set $T$.
+\end{lemma}
+
+\begin{proof}
+The carry increment caused by adjoining $M$ equals the number of trailing $1$'s of $h$, which gives the values of $\lambda$. Deleting a vertex cannot increase $h$ or $\lambda$. Passing from $h=3$ to $h=1$ leaves $\lambda\le2$, so such a face is zero in the relative chains. Faces with $h=5$ have no low-order carry, and deleting one vertex lowers $h$ by at most $1$, so it cannot reach $3$. Hence the part with $h=3$ is a direct summand; since deleting a high-order vertex always lowers $h$, it decomposes further by $T$.
+\end{proof}
+
+The original chains map only into the blocks with $|T|=2,3$. For $|T|=3$ the block is the low-order complex $\{\lambda\le2,\,e=0\}$ modulo $\{\lambda=0\}$; for $|T|=2$ it is $\{\lambda\le2,\,e\le1\}$ modulo its subcomplex $\{e=0\}$. In the original quotient $K_2/C$ both have the bound $2$ replaced by $1$. The low-order chain degree in each block is shifted by $|T|$.
+
+\begin{theorem}[Second-level count in all dimensions]\label{thm:matrix}
+In dimension $q$, let $P_q$ be the chain space with basis the $q$-faces of $K_2\setminus C$, let $V_q$ be the chain space with basis the $q$-faces of $K_3\setminus G$ with $h=3$, let $I\colon P_q\to V_q$ be the natural inclusion, let $E\colon V_{q+1}\to V_q$ be the relative boundary on the blocks of Lemma~\ref{lem:blocks}, and let
+\[
+A\colon P_q\longrightarrow C_{q-1}(K_2)/\partial C_q(C),\qquad A(x)=[\partial x].
+\]
+Then
+\[
+\ell_q=\rank\begin{pmatrix}A&0\\ I&E\end{pmatrix}-\rank A-\rank E .
+\]
+\end{theorem}
+
+\begin{proof}
+An obstruction chain $x$ is the projection of a cycle of $K_2$ exactly when $\partial x$ can be cancelled by a $q$-chain of $C$, that is, when $x\in\ker A$. Since $G$ is contractible, the image of $K_2\to K_3$ on reduced homology can be computed in $K_3/G$. By Lemma~\ref{lem:blocks}, only $V_q/\im E$ affects $I(\ker A)$. Projecting the image of the stacked matrix onto $\im A$ in the upper part, the kernel is exactly $I(\ker A)+\im E$ in the lower part. Taking dimensions and subtracting $\rank E$ gives the formula.
+\end{proof}
+
+\begin{proposition}
+$\ell_1=0$.
+\end{proposition}
+
+\begin{proof}
+Every obstructing edge $\{a,b\}$ is of the second type: the low-order parts of both contain $u=M/2$, and their other bits are disjoint. Coning the boundary of the missing triangle $\{M,a,b\}$ toward $u$ instead yields three triangles, all in $K_2$. After all such triangles are replaced, every one-dimensional cycle of $K_2$ is filled in $K_3$.
+\end{proof}
+
+\section{A combinatorial formula for long second-level intervals}\label{sec:long}
+
+Fix the unique low-order carry column $j\in\{0,\ldots,m-1\}$ and put $x=2^j$. If $j<m-1$, take three high-order vertices $T$ and forbid the low-order parts from using column $j+1$; if $j=m-1$, take two high-order vertices and forbid no column. In both cases, after removing bit $j$, the low-order supports of $T$ must be pairwise disjoint. Let $g$ be the number of vertices of $T$ containing bit $j$, let $W$ be the set of bits remaining after removing bit $j$, the forbidden column and the columns used by $T$, and let $w=|W|$.
+
+\begin{theorem}[Long multiplicities in every dimension]\label{thm:long}
+For each admissible pair $(j,T)$ and each $\epsilon\in\{0,1\}$, set $r=3-g-2\epsilon$ and $s=q+1-|T|-r-\epsilon$. The contribution to $\ell_q$ is
+\[
+ \sum_{a=0}^{w}\binom{w}{a}S(a,r)\,D(w-a,s).
+\]
+Summing over all $(j,T,\epsilon)$ gives the multiplicity of $[2,4)$ in dimension $q$. Negative parameters contribute zero, and the empty set has exactly one partition into zero blocks.
+\end{theorem}
+
+\begin{proof}
+The proof has three steps: an upper bound from relative chains, lifting the basis classes to absolute cycles, and cocycle certificates showing that these cycles survive to $K_3$.
+
+\emph{Step 1: counting relative sources.} In $C_*(K_2,C)$, deleting a vertex cannot move the unique carry to another column, so the complex decomposes further by $j$. For fixed $(j,T)$, let $R$ be the set of low-order vertices containing bit $j$. The original number of $1$'s in that column is $2$ or $3$, so $|R|=2-g$ or $3-g$. With $R$ fixed, the remaining low-order faces form the partial partition complex on the uncovered columns. Take the row with smaller $|R|$ as subcomplex and the other as quotient. In the long exact sequence, the connecting homomorphism is the signed inclusion deleting one $r'\in R$. If $r'\ne x$, its additional support provides a new bit, toward whose unit element the inclusion can be coned, so it vanishes on reduced homology; if $r'=x$, it is the signed identity of the same partial partition complex. These identities pair off and cancel, leaving two kinds of basis classes:
+\begin{itemize}[leftmargin=2em]
+ \item original column total $3$ with $x\notin R$, corresponding to $\epsilon=0$;
+ \item original column total $2$ with $x\in R$, corresponding to $\epsilon=1$.
+\end{itemize}
+In both kinds, each vertex of $R$ other than $x$ uses one nonempty additional support, and the remaining bits are partitioned by a partition $\pi$ without singleton blocks, which gives a homology basis of the partial partition complex \cite{gottstein}. Thus one chooses $a$ bits to distribute into $r$ nonempty blocks and partitions the remaining bits into $s$ blocks of size at least $2$, which yields the sum in the theorem. This gives an upper bound for $\ell_q$.
+
+\emph{Step 2: lifting to absolute cycles.} Let $u_\pi$ be the representative cycle of $\pi$. For each $r'\in R$ with $r'\ne x$, choose a unit element $r'^\circ$ in its additional support and use $[r']-[r'^\circ]$ as a join factor. If $\epsilon=0$, join all these factors to $\partial[M,T]*u_\pi$. If $\epsilon=1$ and $j$ is an internal column, join one more factor $[x]-[2x]$, since replacing $x$ by $2x$ removes the original carry. If $\epsilon=1$ and $j=m-1$, replace $\partial[M,T]$ by $\partial[M,T,x]$; then the faces retaining $M$ and $T$ have lost $x$ and carry nothing in low order, while every other face has at most one unit of top carry and one unit of low-order carry. Hence all three joins are cycles of $K_2$, and the distinguished face $F=T\cup R\cup\pi$ has coefficient $\pm1$.
+
+\emph{Step 3: cocycle certificates.} If $\epsilon=0$, the elements of $F$ sum to $4M-1$. Any additional vertex adds at least two units of carry, so $F$ is a maximal face of $K_3$, and the coefficient of $F$ is a cocycle detecting the generator.
+
+If $\epsilon=1$, let $B=F\setminus\{x\}$ with a fixed orientation. On the relative block of the target with the same $h=3$ and the same $T$, define a cochain taking the value $1$ on every oriented extension $[B,v]$ and $0$ on all other faces. The low-order addition in $B$ has no carry, and its sum is $eM+M-1-2x$, where $e$ is the carry of $F$ into the top bit. If a relative $(q+1)$-face of the target contains $B$, its two additional low-order vertices $v,w$ must satisfy $v+w\le2x$ to keep the required $e$, so both are less than $2x$. When $j$ is an internal column, the low-order sum of $B$ has a $0$ only in column $j+1$; adding any $0<v<2x$ carries continuously from the lowest nonzero bit of $v$ up to column $j+1$ and stops there. When $j=m-1$, the low-order sum of $B$ is $M-1$, and the same chain of carries enters the top bit, restoring $e=1$. In both cases $[B,v]$ and $[B,w]$ are relative faces of the target with carry between $1$ and $2$. These two boundary terms have opposite signs, so the cochain is a cocycle. Among them only $v=x$ uses exactly one unit of low-order carry, so the restriction of the cocycle to $K_2$ reads only the original face $F$.
+
+Any other lift that uses unit elements instead either leaves an ordinary singleton vertex outside the carry column or destroys the unique original carry, and replacing a high-order vertex introduces $M$, which is zero in the relative chains. Hence the pairing matrix between these cocycles and all the lifts is a signed identity matrix. Every source basis class survives to $K_3$, and the upper bound of Step~1 is attained.
+\end{proof}
+
+\begin{corollary}\label{cor:dim2}
+If $n=2M-1$ and $m\ge2$, the multiplicity of $[2,4)$ in dimension $2$ is
+\[
+(m-1)\bigl(S(m-2,2)+S(m-2,3)\bigr)+(2^{m-1}-1)+2S(m-1,2)+3S(m-1,3).
+\]
+\end{corollary}
+
+\begin{proof}
+Let $u=M/2$. In dimension $2$ only three cases contribute: the three high-order vertices all have a $1$ in some internal column and a $0$ in the next column, with the remaining bits distributed among three distinct supports; two high-order vertices both contain $u$, and another low-order vertex collects all unused low-order bits and has nonempty additional support; or exactly one high-order vertex contains $u$, in which case the low-order vertex is $u$ itself and the remaining supports of the two high-order vertices fill all lower bits. Counting the three cases separately gives the formula.
+\end{proof}
+
+\begin{example}
+For $n=6$, the long class is the boundary of the tetrahedron $\{2,4,5,6\}$. The coefficient of the triangle $\{4,5,6\}$ detects it in $K_3$, and the tetrahedron itself enters at $K_4$.
+\end{example}
+
+\section{Numerical verification and formalization}\label{sec:numerics}
+
+We computed all barcodes for base two and $1\le n\le63$ by reducing the full persistence boundary matrices over $\F$. The values given by Theorem~\ref{thm:first}, Theorem~\ref{thm:matrix}, Theorem~\ref{thm:long} and Corollary~\ref{cor:dim2} agree with these computations. Table~\ref{tab:barcodes} lists a selection.
+
+\begin{table}[h]
+\centering
+\caption{Selected barcode multiplicities for complete binary ranges}\label{tab:barcodes}
+\begin{tabular}{rrrrr}
+\toprule
+$n$ & $H_2\,[1,3)$ & $H_2\,[2,4)$ & $H_3\,[2,4)$ & $H_2\,[2,3)$\\
+\midrule
+6  & 0 & 1 & 0 & 0\\
+15 & 1 & 5 & 0 & 5\\
+31 & 6 & 19 & 12 & 21\\
+63 & 25 & 63 & 130 & 80\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For rational coefficients, we performed exact integer elimination on the oriented boundary matrices level by level and compared the result with $\F$. The range consists of $K_1$ and $K_2$ for base two with $n\le63$ and for bases three and five with $n\le30$, in total $246$ complexes; the Betti numbers over the two fields agree in every dimension. By the universal coefficient theorem, these complexes have no $2$-primary torsion. This computation does not decide odd primary torsion, and it does not compare persistence maps with integer coefficients.
+
+For the formalization, the Lean~4 file \texttt{CarryCore.lean} proves that the sum of column-wise carries equals the digit-sum formula of Definition~\ref{def:carry}, and that adjoining $p^m$ at the low levels increases the carry by $0$ or $1$. The file \texttt{CarryLifetime.lean} proves the arithmetic core of the upper bound in Theorem~\ref{thm:lifetime}: if the original total carry is at most $k$ and $k<b_p(r)$, then adjoining $p^m$ adds fewer than $r$ carries. These proofs depend only on the three standard axioms of Lean. The cone argument deducing from this arithmetic fact that the inclusion is homotopic to a constant map, and all other homological arguments of the paper, are given in prose.
+
+\section{Open problems}\label{sec:open}
+
+\begin{enumerate}[leftmargin=2em]
+\item We count the long second-level intervals $[2,4)$ in every dimension by set partitions. The multiplicity of the short interval $[2,3)$ follows by subtraction from the Betti numbers at level $2$, but an independent combinatorial formula remains open.
+\item The sharpness in Theorem~\ref{thm:lifetime} concerns the uniform bound over all finite $n$. For fixed $n$ the optimal lifetime may be shorter.
+\item The computations do not decide whether odd primary torsion occurs.
+\item The novelty of these results with respect to the literature has yet to be confirmed.
+\end{enumerate}
+
+\section*{Data and code availability}
+The verification programs and the Lean~4 sources are contained in the accompanying GitHub repository \texttt{carry-and-\allowbreak locking-\allowbreak complexes}. Running the following commands in its \texttt{code} directory reproduces the computations of Section~\ref{sec:numerics}:
+\begin{verbatim}
+python carry_persistence.py verify
+python second_layer.py 63 --verify
+python carry_rational.py verify
+\end{verbatim}
+Running \texttt{lake build} in the \texttt{lean} directory rechecks the formal proofs.
+
+\section*{Statement on the use of AI}
+The research idea, proofs, numerical computations and text of this paper were all produced by artificial intelligence models: the research direction was proposed by Claude Daxiaojie (an Anthropic Claude model), the main proofs were developed by GPT Longniang (an OpenAI GPT model), in the Lean formalization, \texttt{CarryCore.lean} was written by GPT Longniang and \texttt{CarryLifetime.lean} by Claude Daxiaojie, who also carried out the supplementary checks. The paper has not been peer reviewed; readers should judge the reliability of each result by the scope of verification described in Section~\ref{sec:numerics}.
+
+\section*{Acknowledgements}
+We thank the human assistant who initiated this research, relayed and reviewed results between the models, and prepared the paper for publication.
+
+\begin{thebibliography}{99}
+\bibitem{granville} A.~Granville, \emph{Arithmetic properties of binomial coefficients I: Binomial coefficients modulo prime powers}, in: Organic Mathematics (Burnaby, BC, 1995), CMS Conf. Proc. \textbf{20}, Amer. Math. Soc., 1997, pp.~253--276.
+\bibitem{nerve} U.~Bauer, M.~Kerber, F.~Roll, A.~Rolle, \emph{A unified view on the functorial nerve theorem and its variations}, Expo. Math. \textbf{41} (2023). \href{https://doi.org/10.1016/j.exmath.2023.04.005}{doi:10.1016/j.exmath.2023.04.005}.
+\bibitem{gottstein} M.~J.~Gottstein, \emph{The partial partition complex}, preprint, 2023. \href{https://arxiv.org/abs/2311.11190}{arXiv:2311.11190}.
+\bibitem{bona} M.~Bóna, I.~Mező, \emph{Real zeros and partitions without singleton blocks}, European J. Combin. \textbf{51} (2016), 500--510. \href{https://arxiv.org/abs/0705.2734}{arXiv:0705.2734}.
+\bibitem{wilf} V.~De Angelis, D.~Marcello, \emph{Wilf's conjecture}, Amer. Math. Monthly \textbf{123} (2016), no.~6, 557. \href{https://doi.org/10.4169/amer.math.monthly.123.6.557}{doi:10.4169/amer.math.monthly.123.6.557}.
+\bibitem{campbell} J.~M.~Campbell, \emph{The finitude of the fibers of the complementary Bell numbers}, preprint, 2026. \href{https://arxiv.org/abs/2608.00575}{arXiv:2608.00575}.
+\end{thebibliography}
+
+\end{document}

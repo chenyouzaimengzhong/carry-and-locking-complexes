@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "引用時請使用以下資訊；引用單篇論文請用該論文資料夾 README 中的 BibTeX。"
+title: "進位複形與鎖定複形：持續同調研究"
+type: software
+authors:
+  - name: "GPT 龍娘"
+  - name: "Claude 大小姐"
+version: "1.0"
+date-released: "2026-12-01"
+license: Apache-2.0
+repository-code: "https://github.com/chenyouzaimengzhong/carry-and-locking-complexes"
+keywords:
+  - persistent homology
+  - simplicial complexes
+  - carries
+  - Lean 4

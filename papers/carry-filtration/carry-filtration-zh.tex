@@ -1,0 +1,339 @@
+% !TeX program = xelatex
+% 編譯：xelatex carry-filtration-zh.tex（執行兩次以產生交互參照）
+\documentclass[11pt,reqno]{amsart}
+\usepackage[a4paper,margin=27mm]{geometry}
+\usepackage[no-math]{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK TC}[BoldFont={Noto Serif CJK TC Bold}]
+\setCJKsansfont{Noto Sans CJK TC}
+\setCJKmonofont{Noto Sans CJK TC}
+\xeCJKsetup{CJKecglue={\hskip 0.15em plus 0.05em}}
+\usepackage{amssymb,mathtools,booktabs,enumitem}
+\usepackage[hidelinks]{hyperref}
+\linespread{1.25}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命題}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推論}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定義}
+\newtheorem{example}[theorem]{例}
+\newtheorem{remark}[theorem]{註}
+\newtheorem{problem}[theorem]{問題}
+
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\proofname}{證明}
+\renewcommand{\refname}{參考文獻}
+\renewcommand{\keywordsname}{關鍵詞}
+\renewcommand{\datename}{日期：}
+\renewcommand{\figurename}{圖}
+\renewcommand{\tablename}{表}
+\makeatletter\def\@@and{與}\makeatother
+\makeatletter
+\@namedef{subjclassname@2020}{2020 數學主題分類}
+\renewcommand{\tocsection}[3]{\indentlabel{\@ifnotempty{#2}{#2.\quad}}#3}
+\makeatother
+\renewcommand{\qedsymbol}{$\blacksquare$}
+
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\K}{\Bbbk}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\st}{\operatorname{st}}
+\newcommand{\carry}{\kappa_p}
+\newcommand{\im}{\operatorname{im}}
+
+\providecommand{\NoCaseChange}[1]{#1}
+\begin{document}
+
+\title[進位複形的持續同調]{進位複形的持續同調：\\精確壽命上界與第二層條碼}
+
+\author{GPT 龍娘}
+\address{GPT 龍娘：OpenAI GPT 模型}
+\author{\NoCaseChange{Claude} 大小姐}
+\address{Claude 大小姐：Anthropic Claude 模型}
+
+\thanks{本文由人工智慧模型撰寫，尚未經過同儕審查}
+\date{2026 年 11 月 28 日（第 1.0 版）}
+\subjclass[2020]{55N31; 05E45, 05A18, 11A63}
+\keywords{持續同調、單純複形、進位、Kummer 定理、部分分割複形、補 Bell 數}
+
+
+\maketitle
+
+\begin{abstract}
+以一組互異正整數在 $p$ 進位加法中的進位總數作為面的權重，得到一個單純複形的過濾，稱為進位過濾。對任意整數進位制 $p\ge2$ 及任意出生層 $k$，我們證明從第 $k$ 層出生的同調類最遲在第 $k+R_p(k)$ 層消失，其中 $R_p(k)$ 只依賴 $p$ 與 $k$，並構造恰好達到此上界的區間。在二進位情形，我們以集合分割精確計數第一層與第二層中存活兩步的區間在各維的重數。第二層的證明依高位頂點與唯一的低位進位欄分塊，並以相對上循環偵測全部生成元。所有公式均與 $1\le n\le 63$ 的完整持續同調計算吻合，壽命上界的算術核心已在 Lean~4 中形式化。
+\end{abstract}
+
+\section{引言}
+
+Kummer 定理指出，當 $p$ 為質數時，二項式係數 $\binom{a+b}{a}$ 的 $p$-進賦值等於在 $p$ 進位下計算 $a+b$ 時發生的進位次數；Legendre 公式把這個事實推廣到多項式係數 \cite{granville}。本文把「哪些整數可以一起相加而只產生少量進位」視為組合結構：給定有限集 $A\subset\mathbb Z_{>0}$，所有進位總數至多為 $k$ 的子集構成單純複形 $K_k$，且 $k$ 遞增時得到一個過濾。我們研究這個過濾的持續同調。
+
+本文的主要結果如下。
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+\item 零進位層 $K_0(\{1,\ldots,p^m-1\},p)$ 同倫等價於球面的楔和，在二進位時等同於 Gottstein 的部分分割複形；其約化歐拉示性數為補 Bell 數 $\widetilde B(m+1)$（命題~\ref{prop:zero}、推論~\ref{cor:euler}）。
+\item 對 $A=\{1,\ldots,n\}$，從第 $k$ 層出生的區間最遲在 $k+R_p(k)$ 消失，且此上界對每一對 $(p,k)$ 都可達到（定理~\ref{thm:lifetime}）。
+\item 在二進位情形，區間 $[1,3)$ 在各維的重數由集合分割精確給出（定理~\ref{thm:first}）。
+\item 第 2 層出生的長區間 $[2,4)$ 的重數有一個矩陣秩公式（定理~\ref{thm:matrix}）以及一個組合公式（定理~\ref{thm:long}）。
+\end{enumerate}
+
+第~\ref{sec:def} 節給出定義與零進位層的結構。第~\ref{sec:lifetime} 節證明統一壽命上界。第~\ref{sec:first} 節處理二進位的第一層，第~\ref{sec:matrix} 與第~\ref{sec:long} 節處理第二層。第~\ref{sec:numerics} 節報告數值驗證與形式化的範圍，第~\ref{sec:open} 節列出待解問題。
+
+\section{定義與零進位層}\label{sec:def}
+
+\begin{definition}\label{def:carry}
+設 $A\subset\mathbb Z_{>0}$ 為有限集，$p\ge2$ 為整數，$s_p(N)$ 表示 $N$ 的 $p$ 進位數字和。對 $S\subseteq A$，令 $N=\sum_{a\in S}a$，定義
+\[
+ \carry(S)=\frac{\sum_{a\in S}s_p(a)-s_p(N)}{p-1},
+ \qquad K_k(A,p)=\{S\subseteq A:\carry(S)\le k\}.
+\]
+\end{definition}
+
+令 $c_j$ 為逐欄相加時送入第 $j$ 欄的進位量，欄位由 $0$ 起算。逐欄的數字平衡式給出 $\carry(S)=\sum_{j\ge1}c_j$，並且可由低位餘數直接寫成
+\[
+c_j=\Bigl\lfloor \sum_{a\in S}(a\bmod p^j)\big/p^j\Bigr\rfloor .
+\]
+
+\begin{lemma}\label{lem:monotone}
+若 $S\subseteq T\subseteq A$，則 $\carry(S)\le\carry(T)$。因此每個 $K_k(A,p)$ 都是單純複形，且 $K_k\subseteq K_{k+1}$。若 $p$ 為質數，$\carry(S)$ 等於多項式係數 $\binom{N}{(a)_{a\in S}}$ 的 $p$-進賦值。
+\end{lemma}
+
+\begin{proof}
+加入新加數 $a$ 時，$\carry$ 的增量為 $(s_p(N)+s_p(a)-s_p(N+a))/(p-1)$，正是二數加法 $N+a$ 的進位次數，故非負。最後一句是 Legendre 公式 \cite{granville}。
+\end{proof}
+
+以下的條碼一律指對任意體 $\K$ 的約化同調；區間 $[a,b)$ 表示某個類在第 $a$ 層出生，在第 $b$ 層消失。
+
+\begin{proposition}\label{prop:zero}
+設 $m\ge1$，$A=\{1,\ldots,p^m-1\}$。稱 $S\subseteq A$ 為\emph{滿載集合}，若 $S$ 不含 $1,p,\ldots,p^{m-1}$ 中任何一個，且 $S$ 的元素在每一欄的數字總和都恰為 $p-1$。則 $K_0(A,p)$ 同倫等價於楔和 $\bigvee_S S^{|S|-1}$，其中 $S$ 遍歷所有滿載集合。
+\end{proposition}
+
+\begin{proof}
+考慮頂點 $1,p,\ldots,p^{m-1}$ 在 $K_0$ 中的閉星。它們的任意交集都是相應頂點所張單純形的閉星，因為「在不同欄各加 $1$ 而不進位」的條件可以逐欄分開檢驗。由神經定理 \cite{nerve}，這些閉星的聯集可縮。不在聯集中的面恰為滿載集合：它們都是極大面，而其真子面都已在聯集中。把可縮的聯集縮成一點，每個大小為 $j$ 的滿載集合貢獻一個 $S^{j-1}$。
+\end{proof}
+
+在二進位時，把每個數對應到其二進位支撐，$K_0(\{1,\ldots,2^m-1\},2)$ 便等同於 Gottstein 的部分分割複形 $D_m$ \cite{gottstein}。其第 $j-1$ 維整係數同調是自由的，秩為 $D(m,j)$，即把 $m$ 個元素分成 $j$ 個大小至少為 $2$ 的塊的分割數。
+
+\begin{corollary}\label{cor:euler}
+令 $\widetilde B(r)=\sum_j(-1)^jS(r,j)$ 為補 Bell 數，其中 $S(r,j)$ 為第二類 Stirling 數。則
+\[
+\sum_j(-1)^jD(m,j)=-\widetilde B(m+1),\qquad\text{因此}\qquad \widetilde\chi(D_m)=\widetilde B(m+1).
+\]
+\end{corollary}
+
+\begin{proof}
+由 Bóna 與 Mező 的生成函數 $\sum_{m\ge0}D(m,j)x^m/m!=(e^x-1-x)^j/j!$ \cite{bona}，對 $j$ 取交錯和得到 $e^{1+x-e^x}$。由於 $e^{1+x-e^x}=-\frac{d}{dx}e^{1-e^x}$，而 $e^{1-e^x}$ 是補 Bell 數的指數生成函數，比較係數即得。
+\end{proof}
+
+\begin{remark}
+Wilf 猜想斷言 $\widetilde B(r)\ne0$ 對所有 $r>2$ 成立 \cite{wilf,campbell}。推論~\ref{cor:euler} 把它改寫成「$D_m$ 的約化歐拉示性數不為零」。但 Wilf 猜想仍要求排除各維 Betti 數完全抵銷，而上述恆等式並不提供這種抵銷的控制。
+\end{remark}
+
+\section{對所有出生層的精確統一壽命界}\label{sec:lifetime}
+
+本節令 $A=[n]=\{1,\ldots,n\}$，並取 $M=p^m$ 使得 $M\le n<pM$。最小的指標層為 $0$。
+
+\begin{definition}
+對 $r\ge1$ 及 $k\ge0$，定義
+\[
+ b_p(r)=\sum_{i=1}^{r-1}(p^i-1)=\frac{p^r-1}{p-1}-r,
+ \qquad R_p(k)=\max\{r\ge1:b_p(r)\le k\}.
+\]
+\end{definition}
+
+\begin{theorem}[可達的統一壽命界]\label{thm:lifetime}
+對所有 $n$，包含映射 $K_k([n],p)\hookrightarrow K_{k+R_p(k)}([n],p)$ 同倫於常值映射。因此從第 $k$ 層出生的區間最遲在第 $k+R_p(k)$ 層消失。此外，對每一對 $(p,k)$，存在有限的 $n$ 及一個同調類恰在第 $k+R_p(k)$ 層消失。
+\end{theorem}
+
+\begin{proof}
+\emph{上界。} 令 $S\in K_k$ 且 $M\notin S$，記 $x=\lfloor N/M\rfloor$。加入 $M$ 等於把 $x$ 加 $1$。若此舉恰好產生 $r>0$ 次新進位，則 $x$ 的末 $r$ 位全為 $p-1$，故 $x\ge p^r-1$。由於每個原加數都小於 $pM$，第 $m+i$ 欄（$i\ge1$）收到的進位量為 $\lfloor x/p^i\rfloor$，所以這些欄原有的進位已至少為 $b_p(r)$。於是 $r\le R_p(k)$，即 $S\cup\{M\}\in K_{k+R_p(k)}$。因此包含映射的像落在頂點 $M$ 的閉星內，而閉星可縮。
+
+\emph{可達性。} 令 $r=R_p(k)$、$t=p^r-1$、$\delta=k-b_p(r)$。先處理 $t\ge3$ 的情形。取 $m=2\delta+t$，為 $t$ 個低位部分 $b_1,\ldots,b_t$ 各配置一個專屬欄位，並在該欄填 $p-1$。其餘 $2\delta$ 欄分成 $\delta$ 對相鄰欄：每對的較低欄在三個低位部分中分別填 $p-1,p-1,1$，較高欄的原始數字總和填 $p-2$。於是每對欄恰產生一單位進位，輸出的兩欄都是 $p-1$，且進位在該對之內停止。因此 $b_i$ 互異且非零，$\sum_i b_i=M-1$，低位總進位為 $\delta$。若 $t<3$ 且 $\delta=0$，只用專屬欄位即可。
+
+取 $n=2M-1$，$F=\{M+b_i:1\le i\le t\}$ 及 $G=F\cup\{M\}$。$F$ 共含 $t$ 個最高位的 $1$，故 $\carry(F)=b_p(r)+\delta=k$，且 $\sum F=p^rM-1$；加入 $M$ 恰好再產生 $r$ 次進位。$G$ 的每個真面都在 $K_k$ 中，因為刪去任一原頂點後最高位的進位仍為 $b_p(r)$，低位進位只會減少。任何 $a\in[n]\setminus F$ 的最低非零位至多是第 $m$ 欄，把它加到 $p^rM-1$ 至少引發 $r$ 次進位，故 $F$ 在 $K_{k+r-1}$ 中是極大面。取 $F$ 的係數所定義的上鏈在 $\partial G$ 上取值 $\pm1$，並在 $K_{k-1}$ 的鏈上取值零（$k=0$ 時沒有較早的層）。因此條碼中恰有一段區間 $[k,k+r)$。
+
+剩下的情形是 $p=3$、$k=1$。取 $n=7$、$F=\{4,6,7\}$、$G=F\cup\{3\}$。此時 $\sum F=17=(122)_3$，$F$ 與 $G$ 的其餘真面都在 $K_1$，$G$ 在 $K_2$，而任何 $a\in[7]\setminus F$ 都會使 $F$ 至少再多一次進位。同樣的係數證書給出區間 $[1,2)$。
+\end{proof}
+
+\begin{remark}\label{rem:lifetime}
+二進位時 $b_2(r)=2^r-r-1$，故出生層 $0,1,2,3,4$ 的最大壽命依次為 $1,2,2,2,3$。固定 $p$ 時，壽命按 $\log_p k$ 的量級增長。若 $n=M$，則原加數都小於 $M$，同一論證可再把 $c_m=x$ 計入，得到上界 $\max(0,R_p(k)-1)$；上界為 $0$ 時 $K_k$ 本身就是錐。
+\end{remark}
+
+\section{二進位第一層的長區間}\label{sec:first}
+
+本節與後兩節固定 $p=2$，取 $M=2^m\le n<2M$，低位的位元權重為 $1,2,\ldots,2^{m-1}$。
+
+\begin{theorem}[第一層公式]\label{thm:first}
+在維度 $q\ge2$，區間 $[1,3)$ 的重數等於以下選法的數目：先選三個互不相交的非空低位位元塊，每塊的權重至多為 $n-M$；再把其餘未覆蓋的位元分成 $q-2$ 個大小至少為 $2$ 的塊（各塊皆無序）。在維度 $0$ 與 $1$，此重數為零。
+\end{theorem}
+
+\begin{proof}
+由定理~\ref{thm:lifetime}，$K_0\to K_1$ 與 $K_1\to K_3$ 在約化同調上為零，故所求重數等於 $K_1\to K_2$ 的秩。把 $K_1$ 的循環向頂點 $M$ 作錐。會超出 $K_2$ 的錐面，其原面必須已經用掉一單位進位，而加入 $M$ 又再用掉兩單位。這迫使原面恰好含三個帶最高位的頂點 $T$，它們的低位支撐兩兩不交，且都不等於 $M$；其餘頂點構成未覆蓋位元集 $W$ 上的部分分割複形 $D(W)$ 的面。
+
+按 $T$ 抽出循環中這些面的係數並刪去固定的 $T$，得到 $D(W)$ 上的一條增廣 $(q-3)$-循環，因為在 $K_1$ 中不可能再多一個帶最高位的頂點。令 $z_T=\partial(M*T)$，其中 $*$ 表示有向單純鏈的接合。錐鏈恆等式表明，模去 $K_2$ 的邊界後，所有像都由 $z_T$ 與這些低位循環的接合生成；若低位循環是邊界，其接合仍是邊界。因此每個 $T$ 的貢獻至多是 $D(W)$ 在相應維度的 Betti 數。
+
+反之，對每個無單元素塊的分割 $\pi$，取 Gottstein 的代表循環 $u_\pi$，即把每塊與該塊中的一個單位元配成 $0$ 維球面再作接合 \cite{gottstein}。鏈 $z_T*u_\pi$ 含有指定面 $T\cup\pi$，其元素總和為 $4M-1$；任何額外頂點都至少再造成兩次進位，所以取該面係數所得的上鏈是 $K_2$ 的上循環，且只在自己的生成元上取值 $\pm1$。因此上述上界達到。$W=\varnothing$ 時以增廣空面作為代表。
+\end{proof}
+
+\begin{corollary}\label{cor:first-full}
+若 $n=2M-1$，則維度 $q$ 的 $[1,3)$ 重數為
+\[
+\sum_{r=0}^m\binom mr S(r,3)\,D(m-r,q-2).
+\]
+特別地，維度 $2$ 的重數為 $S(m,3)$。
+\end{corollary}
+
+\begin{example}
+最小的二維例子出現在 $n=12$：四面體 $\{8,9,10,12\}$ 的邊界在 $K_1$ 形成一條循環，三角形 $\{9,10,12\}$ 的係數在 $K_2$ 偵測它，而四面體本身在 $K_3$ 加入。
+\end{example}
+
+\subsection{第二層的準備}
+由定理~\ref{thm:lifetime}，$K_2\to K_4$ 與 $K_1\to K_3$ 都是零映射，故第 $2$ 層出生的區間只有 $[2,3)$ 與 $[2,4)$ 兩種。令 $b_q$ 為維度 $q$ 中 $[1,3)$ 的重數，$\ell_q$ 為 $[2,4)$ 的重數，則 $[2,3)$ 的重數為
+\[
+\dim\widetilde H_q(K_2;\K)-b_q-\ell_q .
+\]
+因此只需計算 $\ell_q=\rank\bigl(\widetilde H_q(K_2)\to\widetilde H_q(K_3)\bigr)$。
+
+\section{第二層的矩陣計數公式}\label{sec:matrix}
+
+對不含 $M$ 的面，把頂點寫成 $T\sqcup U$，其中 $T$ 是所有大於 $M$ 的頂點，$U$ 是所有小於 $M$ 的頂點。把 $T$ 中每個 $a$ 換成 $a-M$，與 $U$ 的元素一起計算低位進位；以 $\lambda$ 記低位進位總量，$e$ 記送進最高位的進位量。令 $h=\lfloor\sum S/M\rfloor=|T|+e$，則原總進位量為 $\lambda+h-s_2(h)$。
+
+令 $G=\st_{K_3}(M)$、$C=K_2\cap G$。第二層中阻礙向 $M$ 作錐的面恰滿足 $\kappa_2=2$ 且 $h=3$，由此 $\lambda=1$，並分成兩類：$|T|=3$、$e=0$ 為低位內部進位；$|T|=2$、$e=1$ 為跨入最高位的進位。
+
+\begin{lemma}\label{lem:blocks}
+在相對鏈複形 $C_*(K_3,G)$ 中，非零基面按 $h=1,3,5$ 分成三類，對應的 $\lambda$ 分別為 $3$、$1$ 或 $2$、以及 $0$。其中 $h=3$ 的部分是鏈複形的直和項，並可再按固定的 $T$ 分塊。
+\end{lemma}
+
+\begin{proof}
+加入 $M$ 的進位增量等於 $h$ 末端連續 $1$ 的個數，由此得到三類的 $\lambda$ 值。刪去頂點不會增加 $h$ 或 $\lambda$。從 $h=3$ 刪到 $h=1$ 時 $\lambda$ 至多仍為 $2$，故該面在相對鏈中為零。$h=5$ 的面沒有低位進位，刪去一個頂點最多令 $h$ 減 $1$，無法到達 $3$。因此 $h=3$ 的部分是直和項；又刪去高位頂點必定降低 $h$，所以它可再按 $T$ 分塊。
+\end{proof}
+
+原鏈只映入 $|T|=2,3$ 的塊。對 $|T|=3$，該塊是低位複形 $\{\lambda\le2,\,e=0\}$ 模去 $\{\lambda=0\}$；對 $|T|=2$，該塊是 $\{\lambda\le2,\,e\le1\}$ 模去其子複形 $\{e=0\}$。兩者在原本的 $K_2/C$ 中都把上限 $2$ 改為 $1$。每塊的低位鏈維度平移 $|T|$。
+
+\begin{theorem}[所有維度的第二層計數]\label{thm:matrix}
+在維度 $q$，令 $P_q$ 為以 $K_2\setminus C$ 的 $q$-面為基底的鏈空間，$V_q$ 為以 $K_3\setminus G$ 中 $h=3$ 的 $q$-面為基底的鏈空間，$I\colon P_q\to V_q$ 為自然嵌入，$E\colon V_{q+1}\to V_q$ 為引理~\ref{lem:blocks} 的分塊上的相對邊界映射，並令
+\[
+A\colon P_q\longrightarrow C_{q-1}(K_2)/\partial C_q(C),\qquad A(x)=[\partial x].
+\]
+則
+\[
+\ell_q=\rank\begin{pmatrix}A&0\\ I&E\end{pmatrix}-\rank A-\rank E .
+\]
+\end{theorem}
+
+\begin{proof}
+一條阻礙鏈 $x$ 能由 $K_2$ 的循環投影得到，恰在 $\partial x$ 能被 $C$ 的 $q$-鏈抵銷時，也就是 $x\in\ker A$。由於 $G$ 可縮，$K_2\to K_3$ 在約化同調上的像可以在 $K_3/G$ 中計算。由引理~\ref{lem:blocks}，只有 $V_q/\im E$ 會影響 $I(\ker A)$。把堆疊矩陣的像投影到上方的 $\im A$，其核恰為下方的 $I(\ker A)+\im E$。取維度後再減去 $\rank E$，即得公式。
+\end{proof}
+
+\begin{proposition}
+$\ell_1=0$。
+\end{proposition}
+
+\begin{proof}
+任何阻礙邊 $\{a,b\}$ 都屬於第二類，兩者的低位都含 $u=M/2$，其餘位元互不相交。把缺失三角形 $\{M,a,b\}$ 的邊界改向 $u$ 作錐，得到三個都在 $K_2$ 中的三角形。替換所有這類三角形後，$K_2$ 的每條一維循環都在 $K_3$ 中被填起來。
+\end{proof}
+
+\section{第二層長區間的組合公式}\label{sec:long}
+
+固定唯一低位進位欄 $j\in\{0,\ldots,m-1\}$，令 $x=2^j$。若 $j<m-1$，取三個高位頂點 $T$，並禁止低位部分使用第 $j+1$ 欄；若 $j=m-1$，取兩個高位頂點，不另禁止欄位。兩種情形下，移去第 $j$ 位之後，$T$ 的低位支撐都必須兩兩不交。令 $g$ 為 $T$ 中含第 $j$ 位的頂點數，$W$ 為扣除第 $j$ 位、禁用欄與 $T$ 用到的欄後剩下的位元，$w=|W|$。
+
+\begin{theorem}[各維的長區間重數]\label{thm:long}
+對每一組合格的 $(j,T)$ 及 $\epsilon\in\{0,1\}$，令 $r=3-g-2\epsilon$、$s=q+1-|T|-r-\epsilon$。其對 $\ell_q$ 的貢獻為
+\[
+ \sum_{a=0}^{w}\binom{w}{a}S(a,r)\,D(w-a,s).
+\]
+對全部 $(j,T,\epsilon)$ 加總即得維度 $q$ 中 $[2,4)$ 的重數。其中負參數一律給零，空集分成零塊的方法數為 $1$。
+\end{theorem}
+
+\begin{proof}
+證明分三步：先用相對鏈計數得到上界，再把基類提升為絕對循環，最後以上循環證明這些循環都存活到 $K_3$。
+
+\emph{第一步：相對來源的計數。} 在 $C_*(K_2,C)$ 中，刪去頂點不能讓唯一的進位換欄，故可再按 $j$ 分塊。對固定的 $(j,T)$，令 $R$ 為含第 $j$ 位的低位頂點集。該欄原始 $1$ 的總數只能是 $2$ 或 $3$，故 $|R|=2-g$ 或 $3-g$。固定 $R$ 後，其餘的低位面是尚未覆蓋欄位上的部分分割複形。以 $|R|$ 較小的一列作子複形、另一列作商，在長正合序列中，連接同態是刪去一個 $r'\in R$ 的帶號包含。若 $r'\ne x$，其額外支撐提供一個新位元，包含映射可向那個單位元作錐，因而在約化同調上為零；若 $r'=x$，則是同一個部分分割複形的帶號恆等映射。這些恆等映射各自配對並抵銷一組，留下兩種基類：
+\begin{itemize}[leftmargin=2em]
+ \item 原始總數為 $3$，且 $x\notin R$；這對應 $\epsilon=0$。
+ \item 原始總數為 $2$，且 $x\in R$；這對應 $\epsilon=1$。
+\end{itemize}
+在兩類中，除 $x$ 外的每個 $R$ 頂點各用一個非空的額外支撐；其餘位元再用無單元素塊的分割 $\pi$ 作為部分分割複形的同調基底 \cite{gottstein}。因此先選 $a$ 個位元分給 $r$ 個非空塊，再用 $s$ 個無單元素塊分割其餘位元，就得到定理中的總和。這給出 $\ell_q$ 的上界。
+
+\emph{第二步：提升為絕對循環。} 記 $\pi$ 的代表循環為 $u_\pi$。對 $R$ 中任一 $r'\ne x$，取其額外支撐內的一個單位元 $r'^\circ$，以 $[r']-[r'^\circ]$ 作為接合因子。$\epsilon=0$ 時，把各因子接到 $\partial[M,T]*u_\pi$。$\epsilon=1$ 且 $j$ 為內部欄時，多接一個因子 $[x]-[2x]$，因為換成 $2x$ 會消除原有的進位。$\epsilon=1$ 且 $j=m-1$ 時，把 $\partial[M,T]$ 改為 $\partial[M,T,x]$；此時保留 $M,T$ 的面已刪去 $x$，沒有低位進位，其餘面至多各有一單位高位進位與一單位低位進位。故三種接合都是 $K_2$ 的循環，且指定面 $F=T\cup R\cup\pi$ 的係數為 $\pm1$。
+
+\emph{第三步：上循環證書。} 若 $\epsilon=0$，$F$ 的元素總和是 $4M-1$。任何額外頂點至少增加兩單位進位，故 $F$ 在 $K_3$ 中是極大面，取 $F$ 的係數即得偵測該生成元的上循環。
+
+若 $\epsilon=1$，令 $B=F\setminus\{x\}$ 並固定其定向。在目標中同一個 $h=3$、同一個 $T$ 的相對塊上，定義上鏈在每個定向延伸 $[B,v]$ 上取值 $1$，在其他面上取值 $0$。$B$ 的低位加法沒有進位，其和為 $eM+M-1-2x$，其中 $e$ 是原面 $F$ 的跨欄量。若一個目標相對 $(q+1)$-面包含 $B$，額外的兩個低位頂點 $v,w$ 必須滿足 $v+w\le 2x$ 才能維持所需的 $e$，因此兩者都小於 $2x$。當 $j$ 是內部欄時，$B$ 的低位和只有第 $j+1$ 欄為 $0$；加入任意 $0<v<2x$ 會從 $v$ 的最低非零位連續進位到第 $j+1$ 欄並在此停止。當 $j=m-1$ 時，$B$ 的低位和為 $M-1$，同一串進位送入最高位，恢復 $e=1$。兩種情形中，$[B,v]$ 與 $[B,w]$ 都是目標相對面，進位量介於 $1$ 與 $2$ 之間。這兩個邊界項符號相反，所以該上鏈是上循環。其中只有 $v=x$ 恰好用掉一單位低位進位，故把上循環限制到 $K_2$ 時只讀取原面 $F$。
+
+其他提升若改用單位元，會在進位欄之外留下普通的單元素頂點，或消除原有的唯一進位；若替換高位頂點，則會含有 $M$，在相對鏈中為零。因此這批上循環與全部提升的配對矩陣是帶號單位矩陣。所有來源基類都存活到 $K_3$，第一步的上界達到。
+\end{proof}
+
+\begin{corollary}\label{cor:dim2}
+當 $n=2M-1$ 且 $m\ge2$ 時，維度 $2$ 中 $[2,4)$ 的重數為
+\[
+(m-1)\bigl(S(m-2,2)+S(m-2,3)\bigr)+(2^{m-1}-1)+2S(m-1,2)+3S(m-1,3).
+\]
+\end{corollary}
+
+\begin{proof}
+令 $u=M/2$。在維度 $2$，只有三種情形有貢獻：三個高位頂點在某個內部欄皆為 $1$、在下一欄皆為 $0$，其餘位元由三份互異支撐分配；兩個高位頂點都含 $u$，另一個低位頂點收集全部未用的低位且其額外支撐非空；恰有一個高位頂點含 $u$，此時低位頂點就是 $u$，兩個高位頂點的其餘支撐填滿所有較低位。三類分別計數即得。
+\end{proof}
+
+\begin{example}
+當 $n=6$ 時，長區間的類是四面體 $\{2,4,5,6\}$ 的邊界。三角形 $\{4,5,6\}$ 的係數在 $K_3$ 偵測它，而四面體本身在 $K_4$ 加入。
+\end{example}
+
+\section{數值驗證與形式化}\label{sec:numerics}
+
+我們以 $\F$ 係數對完整的持續邊界矩陣作消去，計算二進位 $1\le n\le 63$ 的全部條碼。定理~\ref{thm:first}、定理~\ref{thm:matrix}、定理~\ref{thm:long} 與推論~\ref{cor:dim2} 給出的數值都與這些計算結果一致。表~\ref{tab:barcodes} 列出部分數值。
+
+\begin{table}[h]
+\centering
+\caption{二進位完整區間的部分條碼重數}\label{tab:barcodes}
+\begin{tabular}{rrrrr}
+\toprule
+$n$ & $H_2\,[1,3)$ & $H_2\,[2,4)$ & $H_3\,[2,4)$ & $H_2\,[2,3)$\\
+\midrule
+6  & 0 & 1 & 0 & 0\\
+15 & 1 & 5 & 0 & 5\\
+31 & 6 & 19 & 12 & 21\\
+63 & 25 & 63 & 130 & 80\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+在有理係數方面，我們逐層對定向邊界矩陣作精確的整數消去，並與 $\F$ 的結果比較。範圍是二進位 $n\le63$ 以及三進位與五進位 $n\le30$ 的 $K_1$ 與 $K_2$，共 $246$ 個複形；每一維中兩個體上的 Betti 數均一致。由萬有係數定理，這批複形沒有 $2$-主撓元。此計算未判定奇質數的主撓元，也未比較整係數的持續映射。
+
+在形式化方面，Lean~4 檔案 \texttt{CarryCore.lean} 證明逐欄進位之和等於定義~\ref{def:carry} 的數字和公式，以及低層在加入 $p^m$ 時進位量的增量為 $0$ 或 $1$。\texttt{CarryLifetime.lean} 證明定理~\ref{thm:lifetime} 上界的算術核心：若原總進位量至多為 $k$ 且 $k<b_p(r)$，則加入 $p^m$ 新增的進位少於 $r$ 次。這些證明只依賴 Lean 的三條標準公理。從此算術事實推出包含映射同倫於常值的錐論證，以及本文其餘的同調論證，均以文字給出。
+
+\section{待解問題}\label{sec:open}
+
+\begin{enumerate}[leftmargin=2em]
+\item 本文在各維以集合分割計數第二層的長區間 $[2,4)$。短區間 $[2,3)$ 的重數可由第 $2$ 層的 Betti 數相減得到，但獨立的組合公式仍待研究。
+\item 定理~\ref{thm:lifetime} 的尖銳性是對所有有限 $n$ 的統一上界。固定 $n$ 時的最佳壽命可能更短。
+\item 數值計算未判定奇質數主撓元是否存在。
+\item 本文結果的文獻首創性仍待進一步查證。
+\end{enumerate}
+
+\section*{資料與程式}
+本文的數值驗證程式與 Lean~4 原始碼收錄於隨附的 GitHub 資料庫 \texttt{carry-and-\allowbreak locking-\allowbreak complexes}。在其 \texttt{code} 資料夾執行下列指令可重現第~\ref{sec:numerics} 節的計算：
+\begin{verbatim}
+python carry_persistence.py verify
+python second_layer.py 63 --verify
+python carry_rational.py verify
+\end{verbatim}
+在 \texttt{lean} 資料夾執行 \texttt{lake build} 可重新檢查形式化證明。
+
+\section*{AI 聲明}
+本文的研究構想、證明、數值計算與文稿均由人工智慧模型產生：研究方向由 Claude 大小姐（Anthropic Claude 模型）提出，主要證明由 GPT 龍娘（OpenAI GPT 模型）推進，Lean 形式化中，\texttt{CarryCore.lean} 由 GPT 龍娘撰寫，\texttt{CarryLifetime.lean} 與補充驗證由 Claude 大小姐完成。本文未經同儕審查，讀者應以第~\ref{sec:numerics} 節所述的驗證範圍判斷各結果的可信程度。
+
+\section*{致謝}
+感謝人類助手發起本研究，在模型之間傳遞與審閱成果，並整理發布本文。
+
+\begin{thebibliography}{99}
+\bibitem{granville} A.~Granville, \emph{Arithmetic properties of binomial coefficients I: Binomial coefficients modulo prime powers}, in: Organic Mathematics (Burnaby, BC, 1995), CMS Conf. Proc. \textbf{20}, Amer. Math. Soc., 1997, pp.~253--276.
+\bibitem{nerve} U.~Bauer, M.~Kerber, F.~Roll, A.~Rolle, \emph{A unified view on the functorial nerve theorem and its variations}, Expo. Math. \textbf{41} (2023). \href{https://doi.org/10.1016/j.exmath.2023.04.005}{doi:10.1016/j.exmath.2023.04.005}.
+\bibitem{gottstein} M.~J.~Gottstein, \emph{The partial partition complex}, preprint, 2023. \href{https://arxiv.org/abs/2311.11190}{arXiv:2311.11190}.
+\bibitem{bona} M.~Bóna, I.~Mező, \emph{Real zeros and partitions without singleton blocks}, European J. Combin. \textbf{51} (2016), 500--510. \href{https://arxiv.org/abs/0705.2734}{arXiv:0705.2734}.
+\bibitem{wilf} V.~De Angelis, D.~Marcello, \emph{Wilf's conjecture}, Amer. Math. Monthly \textbf{123} (2016), no.~6, 557. \href{https://doi.org/10.4169/amer.math.monthly.123.6.557}{doi:10.4169/amer.math.monthly.123.6.557}.
+\bibitem{campbell} J.~M.~Campbell, \emph{The finitude of the fibers of the complementary Bell numbers}, preprint, 2026. \href{https://arxiv.org/abs/2608.00575}{arXiv:2608.00575}.
+\end{thebibliography}
+
+\end{document}

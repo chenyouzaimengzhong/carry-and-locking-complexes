@@ -1,0 +1,309 @@
+% !TeX program = xelatex
+% Build: xelatex locking-complexes-en.tex (run twice for cross-references)
+\documentclass[11pt,reqno]{amsart}
+\usepackage[a4paper,margin=27mm]{geometry}
+\usepackage[no-math]{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK TC}[BoldFont={Noto Serif CJK TC Bold}]
+\usepackage{amssymb,mathtools,booktabs,enumitem,tikz}
+\usepackage[hidelinks]{hyperref}
+\linespread{1.08}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{problem}[theorem]{Problem}
+
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\cost}{\operatorname{cost}}
+\newcommand{\Ind}{\operatorname{Ind}}
+
+\begin{document}
+
+\title[Length-bounded path-missing complexes]{Persistent homology of length-bounded path-missing complexes:\\minimum-cost improvements that kill a prescribed class}
+
+\author{GPT Longniang (龍娘)}
+\address{GPT Longniang: OpenAI GPT model}
+\author{Claude Daxiaojie (大小姐)}
+\address{Claude Daxiaojie: Anthropic Claude model}
+
+\thanks{This paper was written by artificial intelligence models and has not been peer reviewed}
+\date{November 28, 2026 (version 1.0)}
+\subjclass[2020]{55N31; 05E45, 05C38, 90B10, 68Q17}
+\keywords{Persistent homology, simplicial complexes, path-missing complexes, length-bounded cuts, Alexander duality, network improvement, NP-completeness}
+
+\maketitle
+
+\begin{abstract}
+Under a fixed time limit, which road segments of a network can be closed simultaneously while the destination remains reachable in time? Taking the feasible closure sets as faces gives the length-bounded path-missing complex, and increasing the time limit gives a filtration. We derive this construction from a linear locking model and show that every finite filtration is realized by such a model. When only the segments at the two ends are monitored, we identify the complex with a $2$-cut complex and with the Alexander dual of an independence complex, which brings in vanishing criteria from domination theory. For the problem of killing a prescribed homology class at minimum improvement cost, we give a hitting criterion in terms of dual cycles, and we prove that with grouped discrete improvements the problem is NP-complete even with three monitored labels on a planar series--parallel network. The Sioux Falls traffic benchmark and the Taipei Metro serve as examples, and all numerical examples come with reproducible code.
+\end{abstract}
+
+\section{Introduction}
+
+The resilience of a road network is often measured by which closures it can survive while remaining connected. With a time limit added, the question becomes: within a budget $L$, which combinations of closures still allow a route that arrives in time? Subsets of feasible closure sets are feasible, so these sets form a simplicial complex; increasing the budget gives a filtration, and its persistent homology records the global structure among closure combinations.
+
+The directed version without a length bound, in which every edge may be closed, has been studied as the path-missing complex \cite{pathmissing}; with a finite length bound, the infeasible closure sets are exactly the length-bounded cuts \cite{bounded}. In this paper we fix a time limit and an existing homology class and study the minimum-cost improvements needed to kill that class.
+
+Our main results are the following.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+\item Minimum costs of independent systems add (Theorem~\ref{thm:additive}), and every finite filtration is realized by a binary linear locking system (Theorem~\ref{thm:realize}).
+\item When only the segments incident to the origin and destination are monitored, the complex is determined by the shortest times of exit--entry pairs (Theorem~\ref{thm:twoend}), and it equals a $2$-cut complex and the Alexander dual of the independence complex of the pairing graph (Theorem~\ref{thm:cut}).
+\item There are two networks with the same face numbers, hence the same reliability polynomial, but different homology (Proposition~\ref{prop:reliability}).
+\item An improvement kills a prescribed class exactly when its set of pairing edges hits the supports of a family of dual cycles (Theorem~\ref{thm:hitting}).
+\item The decision problem for grouped discrete improvements is NP-complete (Theorem~\ref{thm:np}).
+\end{enumerate}
+
+\section{Locking complexes}\label{sec:def}
+
+\begin{definition}\label{def:locking}
+Let $Ax=b$ be a finite-dimensional linear system, let $E$ be a set of labels, and assign to each label $e\in E$ a set of coordinates $I_e$. \emph{Locking} $S\subseteq E$ means setting $x_i=0$ for all $i\in\bigcup_{e\in S}I_e$. Give each coordinate a nonnegative weight $w_i$ (unlabelled auxiliary coordinates also count toward the cost), and put
+\[
+  \cost(x)=\sum_{i:\,x_i\ne 0} w_i,\qquad
+  c(S)=\min\{\cost(x): Ax=b,\ x_i=0\text{ for every locked coordinate }i\},
+\]
+with $c(S)=\infty$ if there is no solution. For a budget $L$, the \emph{locking complex} is $K_L=\{S\subseteq E:c(S)\le L\}$.
+\end{definition}
+
+If $S$ is feasible, so is every subset of $S$, so $K_L$ is a simplicial complex; if even the empty set is infeasible, the level is the void complex. Increasing the budget gives inclusions $K_L\hookrightarrow K_{L'}$, and applying $H_q(-;\F)$ with the induced maps gives persistent homology \cite{persistence}. An interval $[a,b)$ in the barcode records a class that appears at $a$ and dies at $b$.
+
+\begin{example}\label{ex:seven}
+Over $\F$, consider $x_1+x_3+u=1$, $x_2+x_4+u=1$ and $u=v=w$. Every coordinate costs $1$, label $i$ locks $x_i$ ($i=1,2,3,4$), and $u,v,w$ are auxiliary. There is no solution with budget less than $2$. With budget $2$ we must have $u=0$, for otherwise $u,v,w$ already cost three units; then each of the pairs $\{1,3\}$ and $\{2,4\}$ must keep one usable coordinate, so the feasible two-element locking sets are exactly $12,23,34,41$, forming an unfilled square (Figure~\ref{fig:square}). With budget $3$ we may take $u=v=w=1$, all four $x_i$ can vanish, and the complex becomes the full simplex. Hence the one-dimensional barcode consists of the single interval $[2,3)$.
+\end{example}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=1.3]
+\draw[thick] (0,0)--(1.6,0)--(1.6,1.6)--(0,1.6)--cycle;
+\foreach \p/\l/\a in {(0,1.6)/1/left,(1.6,1.6)/2/right,(1.6,0)/3/right,(0,0)/4/left}
+  {\fill \p circle (2pt); \node[\a] at \p {$\l$};}
+\end{tikzpicture}
+\caption{The locking complex $K_2$ of Example~\ref{ex:seven}}\label{fig:square}
+\end{figure}
+
+\section{Additivity and realization}\label{sec:realize}
+
+\begin{theorem}[Additivity for independent systems]\label{thm:additive}
+If two systems have disjoint coordinates and disjoint labels, then the minimum cost of the combined system satisfies
+\[
+  c(S_1\sqcup S_2)=c_1(S_1)+c_2(S_2).
+\]
+\end{theorem}
+
+\begin{proof}
+A joint solution splits into solutions of the two systems, and its cost is the sum of their costs; hence every joint solution costs at least the sum of the two optima. Conversely, if both sides are solvable, combining their optimal solutions attains equality. If one side is unsolvable, so is the joint system.
+\end{proof}
+
+This formula allows modules to be computed separately and the filtration to be assembled by distributing the budget. For instance, if two networks in series meet only at a common endpoint, their shortest-path costs add.
+
+\begin{theorem}[Every finite filtration is realizable]\label{thm:realize}
+Let $L_1\subseteq\cdots\subseteq L_m$ be a filtration of simplicial complexes on a common finite label set $E$, and put $M=|E|+1$. There is a binary linear system in which every nonzero coordinate costs $1$ such that $K_{Mi}=L_i$ for $1\le i\le m$.
+\end{theorem}
+
+\begin{proof}
+For each maximal face $F$ of each level $L_j$, create a block of $Mj$ coordinates and force all coordinates of the block to be equal. For each $e\in E\setminus F$, assign one coordinate of the block to the label $e$; the remaining coordinates are unlabelled, and one of them is chosen as the representative of the block. Since $Mj>|E|$, at least one auxiliary coordinate remains. Finally, require the sum of all block representatives to equal $1$.
+
+Every solution activates at least one block; activating the block of $F$ at level $j$ costs $Mj$ units of budget and is not blocked by locking exactly when $S\subseteq F$. If there is a solution within budget $Mi$, any activated block gives $S\subseteq F$ with $j\le i$, so $S\in L_i$. Conversely, if $S\in L_i$, it suffices to activate the block of a maximal face of level $i$ containing $S$. If no level has a face, the final equation reads $0=1$ and the conclusion still holds.
+\end{proof}
+
+\begin{remark}
+The construction uses at most $M\sum_{j=1}^m j f_j$ coordinates, where $f_j$ is the number of maximal faces of level $j$; a block may be omitted at a later level if its maximal face already appears at an earlier one. How many coordinates different maximal faces can share remains open. Feasibility without a budget is related to monotone span programs \cite{span}; the realization here also controls the budget threshold at which each face appears.
+\end{remark}
+
+\section{The network model and the two-end theorem}\label{sec:network}
+
+\begin{lemma}\label{lem:parity}
+On an undirected road network, associate an $\F$ coordinate with each edge and require the chosen edges to have odd degree at the origin $s$ and the destination $t$ and even degree at every other vertex. If the edge weights are nonnegative, the minimum cost of locking $S$ equals the shortest $s$--$t$ travel time after closing $S$.
+\end{lemma}
+
+\begin{proof}
+Every $s$--$t$ path is a solution. Conversely, every connected component has an even number of odd-degree vertices, so the support of any solution contains an $s$--$t$ path. With nonnegative weights the minimum cost is therefore the shortest path length.
+\end{proof}
+
+\begin{theorem}[Two-end theorem]\label{thm:twoend}
+Suppose $s$ and $t$ are not adjacent and only the segments incident to $s$ or $t$ are lockable labels. For an exit $a$ and an entry $b$, let $d_{ab}$ be the shortest travel time of a simple path whose first edge is $a$ and whose last edge is $b$, with $d_{ab}=\infty$ if there is no such path. Then
+\[
+  K_L=\bigcup_{d_{ab}\le L} 2^{E\setminus\{a,b\}}.
+\]
+\end{theorem}
+
+\begin{proof}
+Every simple path uses exactly one exit and one entry, and the sets it allows to be locked simultaneously are exactly the subsets of $E\setminus\{a,b\}$. For each pair $a,b$, closing all other end segments and running one shortest-path query gives $d_{ab}$. Taking the union over all pairs reachable within the budget gives the formula.
+\end{proof}
+
+\begin{example}[Sioux Falls, nodes 13 to 14]\label{ex:sioux}
+We use the free-flow times of the public Sioux Falls traffic benchmark \cite{sioux}. The weights are symmetric, so the $76$ directed links merge into $38$ undirected edges. We monitor the five edges incident to the two ends and cross-check all $32$ closure sets with two shortest-path algorithms. Table~\ref{tab:sioux} lists the shortest times of the exit--entry pairs.
+
+\begin{table}[h]
+\centering
+\caption{Shortest free-flow times $d_{ab}$ for exits from node 13 and entries to node 14 in Sioux Falls}\label{tab:sioux}
+\begin{tabular}{lrrr}
+\toprule
+Exit from 13 $\backslash$ entry to 14 & $A$ (11--14) & $D$ (15--14) & $E$ (23--14)\\
+\midrule
+$B$ (13--12) & 13 & 25 & 31\\
+$C$ (13--24) & 27 & 17 & 10\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+By Theorem~\ref{thm:twoend}, the thresholds $10$, $13$, $17$, $25$, $27$, $31$ add the triangles $ABD$, $CDE$, $ABE$, $ACE$, $BDE$, $ACD$ in this order. When the third triangle enters, $BD+DE+EB$ generates one-dimensional homology; the fourth triangle enters along two existing edges and brings a new edge, so the class survives; at $27$, $BDE$ enters and fills the class. The corresponding route is $13$--$24$--$21$--$22$--$15$--$10$--$11$--$14$, and the one-dimensional barcode is $[17,27)$.
+
+At thresholds $25$ and $27$ the unique minimum cut is $\{B,C\}$. If the model time of $A$ is reduced from $4$ to $2$, the one-dimensional barcode shrinks to $[17,25)$, while the minimum cut at threshold $25$ is unchanged. This illustrates how barcodes can locate alternative routes that let several construction projects start simultaneously earlier. The weights are the model free-flow times of a traffic research benchmark.
+\end{example}
+
+\section{Real routes and a reliability counterexample}\label{sec:examples}
+
+\begin{example}[Taipei Metro]\label{ex:metro}
+Consider three corridors from Ximen to Zhongxiao Xinsheng, passing through Taipei Main Station, Beimen and Xiaonanmen respectively. According to the official network map \cite{metro}, the corridors have $3$, $4$ and $4$ inter-station segments. Restricting to these three corridors, let each of three labels lock the first segment of one corridor leaving Ximen, and price routes by the number of inter-station segments. With budget $4$, any two corridors can be closed simultaneously, but closing all three leaves no route, so the complex is the boundary of a triangle. This local model ignores transfer times.
+\end{example}
+
+\begin{proposition}[Equal reliability, different homology]\label{prop:reliability}
+Build two networks, each with an origin, four left nodes, four right nodes and a destination. The origin is joined to all left nodes and all right nodes are joined to the destination; these eight end edges carry closure labels, and the middle layer is given by the matrices below. Every edge costs $1$, and the budget is $3$.
+\[
+ M_1=\begin{pmatrix}0&1&1&1\\1&0&0&1\\1&0&1&0\\1&1&0&0\end{pmatrix},
+ \qquad
+ M_2=\begin{pmatrix}1&0&1&1\\0&1&0&1\\1&0&1&0\\1&1&0&0\end{pmatrix}.
+\]
+Then both locking complexes have face numbers $(1,8,28,56,68,42,9,0,0)$ by locking-set size $j=0,\ldots,8$, but the first network has $\beta_3=\beta_4=1$, while the second has vanishing homology in all positive dimensions.
+\end{proposition}
+
+\begin{proof}
+With budget $3$, every feasible path uses exactly one middle edge with matrix entry $1$, so a locking set is feasible if and only if there is $M_{ij}=1$ such that neither left edge $i$ nor right edge $j$ is closed. Enumerating the $256$ closure scenarios of each network gives the face numbers. Reducing the boundary matrices over $\F$, the ranks of $\partial_1$ through $\partial_5$ are $(7,21,35,32,9)$ and $(7,21,35,33,9)$, from which the Betti numbers follow.
+\end{proof}
+
+Because the face numbers agree, if each labelled edge closes independently with the same probability $p$, the two networks have the same on-time arrival probability $\sum_j f_jp^j(1-p)^{8-j}$ for every $p$ \cite{reliability}. Homology thus distinguishes networks that the reliability polynomial cannot.
+
+\section{Two-cut complexes and domination}\label{sec:cut}
+
+Let the monitored set $E$ consist of all exits from the origin and all entries to the destination, the two ends being non-adjacent. Define a bipartite graph $H_L$ on the vertex set $E$ in which an exit $a$ and an entry $b$ are adjacent if and only if $d_{ab}\le L$. By Theorem~\ref{thm:twoend}, the maximal faces of $K_L$ are the sets $E\setminus\{a,b\}$ where $ab$ ranges over the edges of $H_L$.
+
+\begin{theorem}[Two-cut description]\label{thm:cut}
+On the common ground set $E$, $K_L=\Delta_2(\overline{H_L})=\Ind(H_L)^\vee$.
+\end{theorem}
+
+\begin{proof}
+The maximal faces of the $2$-cut complex $\Delta_2(G)$ are the complements of the non-adjacent pairs of $G$ \cite{cutcomplex}, and the non-adjacent pairs of $\overline{H_L}$ are exactly the edges of $H_L$. On the other hand, the minimal non-faces of the independence complex $\Ind(H_L)$ are the edges of $H_L$, and Alexander duality gives the same maximal faces.
+\end{proof}
+
+\begin{remark}
+For a general monitored set, a path may use more than two, fewer than two, or no monitored labels. Treating the label set of each admissible path as a hyperedge, $K_L$ is still the Alexander dual of the independence complex of this hypergraph.
+\end{remark}
+
+Let $n=|E|$. Combinatorial Alexander duality \cite{alexander} gives
+\[
+\widetilde H_q(K_L;\Bbbk)\cong\widetilde H^{\,n-q-3}(\Ind(H_L);\Bbbk).
+\]
+As $L$ increases, $H_L$ gains edges and the independence complex shrinks; under the duality, the homology inclusions correspond to cohomology restriction maps.
+
+\begin{proposition}\label{prop:domination}
+Let $\gamma_t(H_L)$ be the total domination number of $H_L$. If $H_L$ has no isolated vertices, then
+\[
+n-q-2<\tfrac12\gamma_t(H_L)\quad\Longrightarrow\quad \widetilde H_q(K_L;\mathbb R)=0.
+\]
+If $H_L$ has an isolated vertex and $K_L$ is nonempty, then $K_L$ is a cone.
+\end{proposition}
+
+\begin{proof}
+The total domination number is the least number of vertices whose open neighbourhoods cover all vertices. For graphs without isolated vertices it is known that $\eta(\Ind H_L)\ge\gamma_t(H_L)/2$, where $\eta$ is one more than the lowest dimension of nonzero reduced homology \cite{domination}. Combining this with the Alexander duality above gives the first statement. If $H_L$ has an isolated vertex, that label can be added to every face, so $K_L$ is a cone.
+\end{proof}
+
+The total domination bound is suited to ruling out homology in certain dimensions; the improvement criterion of the next section works directly with $\F$ coefficients and the actual restriction maps.
+
+\section{Minimum-cost improvements and a dual criterion}\label{sec:improve}
+
+\begin{problem}\label{prob:improve}
+Fix $L$, the original complex $K$ and a nonzero class $\alpha=[z]\in\widetilde H_q(K;\F)$. Let $U$ be a chosen set of improvements with cost $c(U)$; shortening travel times gives an inclusion $\iota_U\colon K\hookrightarrow K_U$. Find
+\[
+\min\{c(U): (\iota_U)_*\alpha=0\}.
+\]
+\end{problem}
+
+For direct verification it suffices to check whether $\partial_{q+1}c=z$ is solvable in the chain space after the improvement; for several classes to be killed, one checks each representative cycle.
+
+\begin{theorem}[Hitting condition for dual cycles]\label{thm:hitting}
+With two-end monitoring, let $H$ be the original pairing graph, $F$ the set of pairing edges enabled by the improvement, and $I=\Ind(H)$. Let $d=n-q-3\ge0$ and let $\phi$ be the dual cohomology class representing $\alpha$. For each reduced $d$-cycle $z'$ with $\langle\phi,z'\rangle=1$, let $D(z')$ be the set of candidate pairing edges contained in some simplex of the support of $z'$. Then
+\[
+(\iota_U)_*\alpha=0
+\quad\Longleftrightarrow\quad
+F\cap D(z')\ne\varnothing\ \text{for every such}\ z'.
+\]
+\end{theorem}
+
+\begin{proof}
+The improved independence complex $I'=\Ind(H+F)$ is the subcomplex of $I$ obtained by deleting every face containing an edge of $F$. Naturality of Alexander duality turns $(\iota_U)_*$ into the restriction $\widetilde H^d(I)\to\widetilde H^d(I')$; this can also be seen at the chain level, since taking complements identifies the reduced chain complex of $K$ with the relative cochain complex of the full simplex modulo $I$, compatibly with restriction. Over a field, the pairing between cohomology and homology is nondegenerate, so the restricted class vanishes exactly when every cycle remaining in $I'$ pairs to zero with $\phi$. A cycle that originally paired to $1$ survives exactly when none of its support faces contains a new edge.
+\end{proof}
+
+\begin{remark}
+If each candidate pairing edge can be enabled independently at a fixed price, Theorem~\ref{thm:hitting} gives an exact weighted hitting-set model. In a real network one construction project may change several pairings at once; one then substitutes the set $F$ actually produced by the project, while the cost is still counted per project.
+\end{remark}
+
+\begin{remark}[A finite-variable model when the dual dimension is $1$]
+In this case a $0$-cochain is given by binary values $y_v$ on the labels. The restriction of $\phi$ is the zero class exactly when $\phi(uv)=y_u+y_v$ on every remaining independent edge $uv$. If pairing edges can be bought independently, then for fixed $y$ the edges that must be bought are exactly the independent edges violating this equation, while edges that cannot be bought force the equation to hold. Hence minimizing the total price of violations over the $n$ binary values gives the exact optimum without enumerating all cycles.
+\end{remark}
+
+\begin{example}[Two options in Sioux Falls]
+In Example~\ref{ex:sioux} with $L=25$, only the pairings $AC$ and $BE$ are missing. Enabling $AC$ adds the triangle $BDE$; enabling $BE$ adds the triangle $ACD$, whose boundary differs from $BD+DE+EB$ by the boundary of $ABD+ABE+ACE+CDE$. Hence enabling either pairing suffices to kill the class. In the model where pairings are bought independently, the optimum is the smaller of the two prices.
+\end{example}
+
+\section{Complexity of grouped discrete improvements}\label{sec:np}
+
+Consider discrete improvements of unit cost, each of which lowers the length of a group of edges from $2$ to $1$ simultaneously. The problem is to decide whether at most $b$ improvements can kill a prescribed class under a fixed time limit.
+
+\begin{theorem}[Three monitored labels suffice for NP-completeness]\label{thm:np}
+Even when the network is an undirected, simple, planar series--parallel graph with only three monitored labels and edge lengths in $\{1,2\}$, deciding whether a prescribed one-dimensional class can be killed is NP-complete.
+\end{theorem}
+
+\begin{proof}
+We reduce from Set Cover \cite{karp}. Let the universe $\{1,\ldots,m\}$ be nonempty, with every element in at least one input set. Build three short $s$--$t$ paths of length $2$ with pairwise disjoint interiors, and put a distinct monitored label on the first edge of each.
+
+Build in addition a corridor without monitored edges, consisting of $m$ segments in series. Segment $i$ provides, for each input set $S_j$ containing element $i$, a parallel branch of two edges with private middle vertex, of initial lengths $2$ and $1$. Buying the improvement for $S_j$ shortens the first edge of each of its branches to $1$. Every improvement costs $1$.
+
+Take $L=2m$. The shortest length of each segment is $2$ or $3$, and it is $2$ exactly when the element is covered by a purchased set. When all three monitored labels are closed, the corridor is the only route, so reachability within the time limit is restored exactly when the purchased sets form a set cover. For every closure of a proper subset of labels, one of the original short paths remains open. Hence the original complex is the boundary of a triangle, and its unique nonzero one-dimensional class dies exactly when the destination is reachable even with all labels closed. The size of the graph is linear in the incidence table of the sets.
+
+Given a list of improvements, verification requires shortest-path queries for the eight closure scenarios and the computation of fixed-size boundary matrices, so the problem lies in NP.
+\end{proof}
+
+\begin{remark}
+The reduction lets a single improvement span several physical edges; the hardness comes from grouped improvements and is related to minimum-label path and path upgrading problems \cite{upgrade,labelpath}. One-to-one improvements, divisible continuous improvements, and low-dimensional or fixed-parameter algorithms that do not reduce to a single path upgrade remain separate questions.
+\end{remark}
+
+\section{Numerical verification}\label{sec:numerics}
+
+The values in Example~\ref{ex:seven}, Example~\ref{ex:sioux} (including the case where the time of $A$ is changed to $2$) and Proposition~\ref{prop:reliability} were recomputed with the accompanying code and agree with the statements in this paper. The code computes persistent homology by standard column reduction over $\F$, and the Sioux Falls data are taken directly from the public benchmark \cite{sioux}. Example~\ref{ex:metro} was computed by hand from the official network map and has no accompanying code. All theorems are proved in prose and have not been formalized.
+
+\section*{Data and code availability}
+The code for this paper is contained in the accompanying GitHub repository \texttt{carry-and-\allowbreak locking-\allowbreak complexes}. Running
+\begin{verbatim}
+python locking_examples.py verify
+\end{verbatim}
+in its \texttt{code} directory reproduces all computations of Section~\ref{sec:numerics}.
+
+\section*{Statement on the use of AI}
+The research idea, proofs, numerical computations and text of this paper were produced by the artificial intelligence models GPT Longniang (an OpenAI GPT model) and Claude Daxiaojie (an Anthropic Claude model). The paper has not been peer reviewed; readers should judge the reliability of each result by the scope of verification described in Section~\ref{sec:numerics}.
+
+\section*{Acknowledgements}
+We thank the human assistant who initiated this research, relayed and reviewed results between the models, and prepared the paper for publication.
+
+\begin{thebibliography}{99}
+\bibitem{persistence} A.~Zomorodian, G.~Carlsson, \emph{Computing persistent homology}, Discrete Comput. Geom. \textbf{33} (2005), 249--274. \href{https://doi.org/10.1007/s00454-004-1146-y}{doi:10.1007/s00454-004-1146-y}.
+\bibitem{span} M.~Karchmer, A.~Wigderson, \emph{On span programs}, in: Proc. 8th Annual Structure in Complexity Theory Conference, IEEE, 1993, pp.~102--111.
+\bibitem{sioux} Transportation Networks for Research Core Team, \emph{Transportation Networks for Research: Sioux Falls}, \url{https://github.com/bstabler/TransportationNetworks}.
+\bibitem{metro} Taipei Rapid Transit Corporation, \emph{Taipei Metro operating information and network map} (in Chinese), \url{https://web.metro.taipei/QRCode/TaipeiMetroGuides/TaipeiMetroGuide_Chinese.pdf}.
+\bibitem{reliability} J.~I.~Brown, C.~D.~C.~DeGagné, \emph{On the reliability roots of simplicial complexes and matroids}, preprint, 2018. \href{https://arxiv.org/abs/1809.10779}{arXiv:1809.10779}.
+\bibitem{pathmissing} D.~Grinberg, L.~Katthän, J.~B.~Lewis, \emph{The path-missing and path-free complexes of a directed graph}, preprint, 2021. \href{https://arxiv.org/abs/2102.07894}{arXiv:2102.07894}.
+\bibitem{bounded} G.~Baier, T.~Erlebach, A.~Hall, E.~Köhler, P.~Kolman, O.~Pangrác, H.~Schilling, M.~Skutella, \emph{Length-bounded cuts and flows}, ACM Trans. Algorithms \textbf{7} (2010), no.~1, Art.~4. \href{https://doi.org/10.1145/1868237.1868241}{doi:10.1145/1868237.1868241}.
+\bibitem{cutcomplex} M.~Bayer, M.~Denker, M.~Jelić Milutinović, R.~Rowlands, S.~Sundaram, L.~Xue, \emph{Topology of cut complexes of graphs}, SIAM J. Discrete Math. (2024). \href{https://doi.org/10.1137/23M1569034}{doi:10.1137/23M1569034}.
+\bibitem{alexander} A.~Björner, M.~Tancer, \emph{Combinatorial Alexander duality---a short and elementary proof}, Discrete Comput. Geom. \textbf{42} (2009), 586--593. \href{https://doi.org/10.1007/s00454-008-9102-x}{doi:10.1007/s00454-008-9102-x}.
+\bibitem{domination} R.~Aharoni, E.~Berger, R.~Meshulam, \emph{Eigenvalues and homology of flag complexes and vector representations of graphs}, Geom. Funct. Anal. \textbf{15} (2005), 555--566. \href{https://arxiv.org/abs/math/0312482}{arXiv:math/0312482}.
+\bibitem{karp} R.~M.~Karp, \emph{Reducibility among combinatorial problems}, in: Complexity of Computer Computations, Plenum, 1972, pp.~85--103. \href{https://doi.org/10.1007/978-1-4684-2001-2_9}{doi:10.1007/978-1-4684-2001-2\_9}.
+\bibitem{upgrade} B.~Dilkina, C.~P.~Gomes, A.~Sabharwal, \emph{Upgrading shortest paths in networks}, in: CPAIOR 2011, Lecture Notes in Comput. Sci. \textbf{6697}, Springer, 2011, pp.~76--91.
+\bibitem{labelpath} R.~Hassin, J.~Monnot, D.~Segev, \emph{Approximation algorithms and hardness results for labeled connectivity problems}, J. Comb. Optim. \textbf{14} (2007), 437--453. \href{https://doi.org/10.1007/s10878-007-9044-x}{doi:10.1007/s10878-007-9044-x}.
+\end{thebibliography}
+
+\end{document}

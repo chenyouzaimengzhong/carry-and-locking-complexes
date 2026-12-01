@@ -1,0 +1,326 @@
+% !TeX program = xelatex
+% 編譯：xelatex locking-complexes-zh.tex（執行兩次以產生交互參照）
+\documentclass[11pt,reqno]{amsart}
+\usepackage[a4paper,margin=27mm]{geometry}
+\usepackage[no-math]{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK TC}[BoldFont={Noto Serif CJK TC Bold}]
+\setCJKsansfont{Noto Sans CJK TC}
+\setCJKmonofont{Noto Sans CJK TC}
+\xeCJKsetup{CJKecglue={\hskip 0.15em plus 0.05em}}
+\usepackage{amssymb,mathtools,booktabs,enumitem,tikz}
+\usepackage[hidelinks]{hyperref}
+\linespread{1.25}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命題}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推論}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定義}
+\newtheorem{example}[theorem]{例}
+\newtheorem{remark}[theorem]{註}
+\newtheorem{problem}[theorem]{問題}
+
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\proofname}{證明}
+\renewcommand{\refname}{參考文獻}
+\renewcommand{\keywordsname}{關鍵詞}
+\renewcommand{\datename}{日期：}
+\renewcommand{\figurename}{圖}
+\renewcommand{\tablename}{表}
+\makeatletter
+\@namedef{subjclassname@2020}{2020 數學主題分類}
+\def\@@and{與}
+\makeatother
+\renewcommand{\qedsymbol}{$\blacksquare$}
+
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\cost}{\operatorname{cost}}
+\newcommand{\Ind}{\operatorname{Ind}}
+
+\providecommand{\NoCaseChange}[1]{#1}
+\begin{document}
+
+\title[長度限制的路徑缺失複形]{長度限制的路徑缺失複形之持續同調：\\消除指定同調類的最低成本改善}
+
+\author{GPT 龍娘}
+\address{GPT 龍娘：OpenAI GPT 模型}
+\author{\NoCaseChange{Claude} 大小姐}
+\address{Claude 大小姐：Anthropic Claude 模型}
+
+\thanks{本文由人工智慧模型撰寫，尚未經過同儕審查}
+\date{2026 年 11 月 28 日（第 1.0 版）}
+\subjclass[2020]{55N31; 05E45, 05C38, 90B10, 68Q17}
+\keywords{持續同調、單純複形、路徑缺失複形、長度限制割、Alexander 對偶、路網改善、NP 完全性}
+
+\maketitle
+
+\begin{abstract}
+在固定時限下，路網中哪些路段可以同時封閉而仍能準時到達終點？把可行的封閉集合視為面，就得到長度限制的路徑缺失複形，時限遞增則給出一個過濾。本文從一個線性鎖定模型導出這個構造，證明任何有限過濾都可由此模型實現，並在兩端監測的情形下把它等同於 2-切割複形與獨立複形的 Alexander 對偶，從而引入支配理論的消失判準。對於消除指定同調類的最低成本改善問題，我們給出一個對偶循環的擊中判準，並證明在分組離散改善的模式下，即使只有三個監測標籤、路網為平面串並聯圖，此問題仍為 NP 完全。文中以 Sioux Falls 交通基準與台北捷運為例說明，所有數值例子都附有可重現的計算程式。
+\end{abstract}
+
+\section{引言}
+
+路網的韌性常以「封閉哪些路段之後仍能連通」來衡量。若再加上時限，問題就變成：在預算 $L$ 之內，哪些封閉組合仍然容許一條準時到達的路線？可行的封閉集合在取子集時保持可行，因此構成單純複形；預算遞增時得到一個過濾，其持續同調記錄了封閉組合之間的整體結構。
+
+無長度限制且所有邊皆可封閉的有向圖版本已有路徑缺失複形的研究 \cite{pathmissing}；在有限長度下，不可行的封閉集合正是長度限制割 \cite{bounded}。本文固定一個時限及一個已存在的同調類，研究消除這個類所需的最低成本改善。
+
+本文的主要結果如下。
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+\item 獨立系統的最低成本可以相加（定理~\ref{thm:additive}），且任何有限過濾都可由二元線性鎖定系統實現（定理~\ref{thm:realize}）。
+\item 只監測與起訖點相接的路段時，複形由起訖路段配對的最短時間完全決定（定理~\ref{thm:twoend}），並等於 2-切割複形與配對圖獨立複形的 Alexander 對偶（定理~\ref{thm:cut}）。
+\item 存在面數向量相同、因而可靠度多項式相同，但同調不同的兩座路網（命題~\ref{prop:reliability}）。
+\item 消除指定類的改善，恰為擊中一族對偶循環支撐的配對邊集（定理~\ref{thm:hitting}）。
+\item 分組離散改善的決策問題為 NP 完全（定理~\ref{thm:np}）。
+\end{enumerate}
+
+\section{鎖定複形}\label{sec:def}
+
+\begin{definition}\label{def:locking}
+給定有限維線性系統 $Ax=b$、標籤集 $E$，以及對每個標籤 $e\in E$ 指定的一組座標 $I_e$。\emph{鎖定} $S\subseteq E$ 意指對所有 $i\in\bigcup_{e\in S}I_e$ 令 $x_i=0$。給每個座標非負權重 $w_i$（沒有標籤的輔助座標也計入成本），令
+\[
+  \cost(x)=\sum_{i:\,x_i\ne 0} w_i,\qquad
+  c(S)=\min\{\cost(x): Ax=b,\ x_i=0\text{ 對所有被鎖座標 }i\},
+\]
+無解時令 $c(S)=\infty$。對預算 $L$ 定義\emph{鎖定複形} $K_L=\{S\subseteq E:c(S)\le L\}$。
+\end{definition}
+
+若 $S$ 可行，其任何子集也可行，所以 $K_L$ 是單純複形；若連空集合都不可行，該層是沒有面的空複形。預算遞增給出包含映射 $K_L\hookrightarrow K_{L'}$，取 $H_q(-;\F)$ 及誘導映射即得持續同調 \cite{persistence}。條碼中的區間 $[a,b)$ 表示某個類在 $a$ 出現、在 $b$ 消失。
+
+\begin{example}\label{ex:seven}
+在 $\F$ 上考慮 $x_1+x_3+u=1$、$x_2+x_4+u=1$、$u=v=w$。各座標成本均為 $1$，標籤 $i$ 鎖定 $x_i$（$i=1,2,3,4$），$u,v,w$ 為輔助變數。預算小於 $2$ 時無解。預算為 $2$ 時必有 $u=0$，否則 $u,v,w$ 就花掉三單位；此時 $\{1,3\}$ 與 $\{2,4\}$ 兩組各須保留一個可用座標，故可行的兩元鎖定集合恰為 $12,23,34,41$，構成一個沒有填面的四邊形（圖~\ref{fig:square}）。預算為 $3$ 時取 $u=v=w=1$，四個 $x_i$ 可全部為零，複形成為完整單純形。因此一維條碼恰為一段 $[2,3)$。
+\end{example}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=1.3]
+\draw[thick] (0,0)--(1.6,0)--(1.6,1.6)--(0,1.6)--cycle;
+\foreach \p/\l/\a in {(0,1.6)/1/left,(1.6,1.6)/2/right,(1.6,0)/3/right,(0,0)/4/left}
+  {\fill \p circle (2pt); \node[\a] at \p {$\l$};}
+\end{tikzpicture}
+\caption{例~\ref{ex:seven} 中預算為 $2$ 的鎖定複形 $K_2$}\label{fig:square}
+\end{figure}
+
+\section{組合律與反向實現}\label{sec:realize}
+
+\begin{theorem}[獨立系統的預算相加]\label{thm:additive}
+若兩個系統的座標與標籤互不相交，則合併系統的最低成本滿足
+\[
+  c(S_1\sqcup S_2)=c_1(S_1)+c_2(S_2).
+\]
+\end{theorem}
+
+\begin{proof}
+聯合解可拆成兩個系統各自的解，成本為兩者之和，故任何聯合解的成本都至少是兩個最優值之和。反之，若兩邊都有解，合併各自的最優解即取到等號。若有一邊無解，聯合系統也無解。
+\end{proof}
+
+這條公式容許分開計算各模組，再分配預算合成過濾。例如串聯的兩段路網若只在共同端點交會，兩段的最短路成本便可相加。
+
+\begin{theorem}[任意有限過濾皆可實現]\label{thm:realize}
+設 $L_1\subseteq\cdots\subseteq L_m$ 是同一有限標籤集 $E$ 上的單純複形過濾，並令 $M=|E|+1$。則存在一個二元線性系統，其中每個非零座標的成本皆為 $1$，使得 $K_{Mi}=L_i$ 對 $1\le i\le m$ 成立。
+\end{theorem}
+
+\begin{proof}
+對每一層 $L_j$ 的每個極大面 $F$，建立一個長度為 $Mj$ 的座標區塊，並以等式強迫區塊內所有座標相等。對每個 $e\in E\setminus F$，分配區塊中的一個座標給標籤 $e$；其餘座標無標籤，並取其中一個作為區塊代表。因為 $Mj>|E|$，至少留有一個輔助座標。最後要求全部區塊代表之和等於 $1$。
+
+任何解都至少啟用一個區塊；啟用第 $j$ 層屬於 $F$ 的區塊需要 $Mj$ 單位預算，且恰在 $S\subseteq F$ 時不受鎖定阻擋。若在預算 $Mi$ 內有解，任取一個被啟用的區塊，即得 $S\subseteq F$ 且 $j\le i$，所以 $S\in L_i$。反之，若 $S\in L_i$，只需啟用第 $i$ 層某個包含 $S$ 的極大面所對應的區塊。若所有層都沒有面，最後的方程就是 $0=1$，結論仍成立。
+\end{proof}
+
+\begin{remark}
+此構造的座標總數至多為 $M\sum_{j=1}^m j f_j$，其中 $f_j$ 是第 $j$ 層的極大面數；若某極大面已在前一層出現，可省去它在後層的區塊。不同極大面能共用多少座標仍是開放問題。無預算時的可行性與單調 span program 有關 \cite{span}，此處的實現同時控制了每個面出現的預算門檻。
+\end{remark}
+
+\section{路網模型與兩端路段定理}\label{sec:network}
+
+\begin{lemma}\label{lem:parity}
+在無向路網上，令每條邊對應一個 $\F$ 座標，並要求所選邊在起點 $s$ 與終點 $t$ 的度數為奇數、在其餘頂點的度數為偶數。若邊權非負，則鎖定 $S$ 的最低成本等於封閉 $S$ 後 $s$ 到 $t$ 的最短時間。
+\end{lemma}
+
+\begin{proof}
+任何 $s$--$t$ 路徑都是解。反之，每個連通分量中奇度頂點的個數必為偶數，因此任何解的支撐都包含一條 $s$--$t$ 路徑。邊權非負時，最低成本即為最短路徑長度。
+\end{proof}
+
+\begin{theorem}[兩端路段定理]\label{thm:twoend}
+設 $s$、$t$ 不相鄰，並只把與 $s$ 或 $t$ 相接的路段設為可鎖標籤。對出口 $a$ 與入口 $b$，令 $d_{ab}$ 為第一條邊是 $a$、最後一條邊是 $b$ 的最短簡單路徑時間，無此路徑時令 $d_{ab}=\infty$。則
+\[
+  K_L=\bigcup_{d_{ab}\le L} 2^{E\setminus\{a,b\}}.
+\]
+\end{theorem}
+
+\begin{proof}
+每條簡單路徑恰使用一個出口與一個入口，它所容許同時鎖定的集合正是 $E\setminus\{a,b\}$ 的任意子集。對每一對 $a,b$，先封閉其他所有端點路段再作一次最短路查詢，即得 $d_{ab}$。對所有在預算內可達的組合取聯集，得到公式。
+\end{proof}
+
+\begin{example}[Sioux Falls 的 13 號至 14 號節點]\label{ex:sioux}
+採用 Sioux Falls 公開交通基準的自由流時間 \cite{sioux}。兩個方向的權重相同，故把 $76$ 條有向連結合併為 $38$ 條無向邊。監測與兩端相接的五條邊，並以兩種最短路演算法交叉核對全部 $32$ 個封閉集合。表~\ref{tab:sioux} 列出出口與入口配對的最短時間。
+
+\begin{table}[h]
+\centering
+\caption{Sioux Falls 13 號出口與 14 號入口配對的最短自由流時間 $d_{ab}$}\label{tab:sioux}
+\begin{tabular}{lrrr}
+\toprule
+13 號出口 $\backslash$ 14 號入口 & $A$（11--14） & $D$（15--14） & $E$（23--14）\\
+\midrule
+$B$（13--12） & 13 & 25 & 31\\
+$C$（13--24） & 27 & 17 & 10\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+由定理~\ref{thm:twoend}，門檻 $10$、$13$、$17$、$25$、$27$、$31$ 依序加入三角形 $ABD$、$CDE$、$ABE$、$ACE$、$BDE$、$ACD$。第三個三角形加入時，$BD+DE+EB$ 生成一維同調；第四個三角形沿既有的兩條邊加入並帶來一條新邊，保留這個類；到了 $27$，$BDE$ 加入並填掉該類。對應的路線是 $13$--$24$--$21$--$22$--$15$--$10$--$11$--$14$，一維條碼為 $[17,27)$。
+
+門檻 $25$ 與 $27$ 時，唯一的最小割都是 $\{B,C\}$。若把 $A$ 的模型時間從 $4$ 改為 $2$，一維條碼縮為 $[17,25)$，而門檻 $25$ 的最小割不變。這說明條碼可以用來找出讓多段工程提早同時施工的替代路線。此處的權重是交通研究基準中的模型自由流時間。
+\end{example}
+
+\section{實際路線與可靠度反例}\label{sec:examples}
+
+\begin{example}[台北捷運]\label{ex:metro}
+取西門至忠孝新生的三條走廊，分別經台北車站、北門與小南門。依官方路網圖 \cite{metro}，三條走廊各經 $3$、$4$、$4$ 個站間區段。只考慮這三條走廊，三個標籤各鎖定一條走廊離開西門的第一段，並以站間區段數計價。預算為 $4$ 時，任兩條走廊可以同時封閉，三條同時封閉則無解，因此得到三角形的邊界。此局部模型未計入轉乘時間。
+\end{example}
+
+\begin{proposition}[相同可靠度曲線可以有不同同調]\label{prop:reliability}
+建立兩座路網，各有起點、四個左端節點、四個右端節點與終點。起點連向全部左端節點，全部右端節點連向終點，這八條端點邊帶有封閉標籤；中間層的連線分別由下列矩陣指定。所有邊的成本皆為 $1$，預算取 $3$。
+\[
+ M_1=\begin{pmatrix}0&1&1&1\\1&0&0&1\\1&0&1&0\\1&1&0&0\end{pmatrix},
+ \qquad
+ M_2=\begin{pmatrix}1&0&1&1\\0&1&0&1\\1&0&1&0\\1&1&0&0\end{pmatrix}.
+\]
+則兩個鎖定複形依鎖定集合大小 $j=0,\ldots,8$ 的面數同為 $(1,8,28,56,68,42,9,0,0)$，但第一座路網有 $\beta_3=\beta_4=1$，第二座路網的正維同調全為零。
+\end{proposition}
+
+\begin{proof}
+預算為 $3$ 時，每條可行路徑恰通過一條矩陣元素為 $1$ 的中間邊，故鎖定集合可行若且唯若存在 $M_{ij}=1$ 使得左端邊 $i$ 與右端邊 $j$ 都未封閉。枚舉每座路網的 $256$ 種封閉情境即得上述面數。在 $\F$ 上對邊界矩陣作消去，$\partial_1$ 至 $\partial_5$ 的秩依序為 $(7,21,35,32,9)$ 與 $(7,21,35,33,9)$，由此得到 Betti 數。
+\end{proof}
+
+由於面數相同，若每條帶標籤邊各自以相同機率 $p$ 獨立封閉，兩座路網的準時到達機率 $\sum_j f_jp^j(1-p)^{8-j}$ 對每個 $p$ 都相等 \cite{reliability}。因此同調能區分可靠度多項式無法區分的路網。
+
+\section{2-切割複形與支配理論}\label{sec:cut}
+
+設監測集 $E$ 為所有起點出口與終點入口，且兩端不相鄰。定義二分圖 $H_L$：頂點集為 $E$，出口 $a$ 與入口 $b$ 相連若且唯若 $d_{ab}\le L$。由定理~\ref{thm:twoend}，$K_L$ 的極大面是 $E\setminus\{a,b\}$，其中 $ab$ 遍歷 $H_L$ 的邊。
+
+\begin{theorem}[2-切割描述]\label{thm:cut}
+以 $E$ 為共同底集，$K_L=\Delta_2(\overline{H_L})=\Ind(H_L)^\vee$。
+\end{theorem}
+
+\begin{proof}
+2-切割複形 $\Delta_2(G)$ 的極大面是 $G$ 中非邊頂點對的補集 \cite{cutcomplex}，而 $\overline{H_L}$ 的非邊頂點對正是 $H_L$ 的邊。另一方面，獨立複形 $\Ind(H_L)$ 的極小非面是 $H_L$ 的邊，取 Alexander 對偶即得相同的極大面。
+\end{proof}
+
+\begin{remark}
+對一般的監測集，一條路徑可能使用多於兩個、少於兩個或零個監測標籤。此時把每條合格路徑使用的標籤集視為超邊，$K_L$ 仍是此超圖的獨立複形之 Alexander 對偶。
+\end{remark}
+
+令 $n=|E|$。組合 Alexander 對偶 \cite{alexander} 給出
+\[
+\widetilde H_q(K_L;\Bbbk)\cong\widetilde H^{\,n-q-3}(\Ind(H_L);\Bbbk).
+\]
+當 $L$ 增加時 $H_L$ 增加邊，獨立複形隨之縮小；在對偶下，原本同調的包含映射對應到上同調的限制映射。
+
+\begin{proposition}\label{prop:domination}
+令 $\gamma_t(H_L)$ 為 $H_L$ 的全支配數。若 $H_L$ 沒有孤立頂點，則
+\[
+n-q-2<\tfrac12\gamma_t(H_L)\quad\Longrightarrow\quad \widetilde H_q(K_L;\mathbb R)=0.
+\]
+若 $H_L$ 有孤立頂點且 $K_L$ 非空，則 $K_L$ 是錐。
+\end{proposition}
+
+\begin{proof}
+全支配數是使所有頂點的開鄰域都被覆蓋所需的最少頂點數。對無孤立頂點的圖，已知 $\eta(\Ind H_L)\ge\gamma_t(H_L)/2$，其中 $\eta$ 是最低非零約化同調的維度加一 \cite{domination}。結合上述 Alexander 對偶即得第一個結論。若 $H_L$ 有孤立頂點，該標籤可加入每個面，故 $K_L$ 是錐。
+\end{proof}
+
+全支配數的界適合排除某些維度的同調；下一節的指定類改善判準則直接使用 $\F$ 係數與實際的限制映射。
+
+\section{最低成本改善與對偶判準}\label{sec:improve}
+
+\begin{problem}\label{prob:improve}
+固定 $L$、原複形 $K$ 及非零類 $\alpha=[z]\in\widetilde H_q(K;\F)$。令 $U$ 為所選的改善項目，$c(U)$ 為其成本；縮短路段時間給出包含映射 $\iota_U\colon K\hookrightarrow K_U$。求
+\[
+\min\{c(U): (\iota_U)_*\alpha=0\}.
+\]
+\end{problem}
+
+直接驗證時，只需檢查方程 $\partial_{q+1}c=z$ 在改善後的鏈空間中是否有解；若有多個待消除的類，對每個代表循環分別檢查即可。
+
+\begin{theorem}[對偶循環的擊中條件]\label{thm:hitting}
+採用兩端監測，令 $H$ 為原配對圖，$F$ 為改善所啟用的配對邊集，$I=\Ind(H)$。設 $d=n-q-3\ge0$，並令 $\phi$ 為代表 $\alpha$ 的對偶上同調類。對每條滿足 $\langle\phi,z'\rangle=1$ 的約化 $d$-循環 $z'$，令 $D(z')$ 為包含在 $z'$ 某個支撐單純形中的所有候選配對邊。則
+\[
+(\iota_U)_*\alpha=0
+\quad\Longleftrightarrow\quad
+F\cap D(z')\ne\varnothing\ \text{對所有這樣的}\ z'.
+\]
+\end{theorem}
+
+\begin{proof}
+改善後的獨立複形 $I'=\Ind(H+F)$ 是從 $I$ 刪去所有含 $F$ 中任一邊的面所得的子複形。Alexander 對偶的自然性把 $(\iota_U)_*$ 變成限制映射 $\widetilde H^d(I)\to\widetilde H^d(I')$；這也可在鏈層級看出：取補集把 $K$ 的約化鏈複形對應到全單純形對 $I$ 的相對上鏈複形，並與限制相容。體係數下上同調與同調的配對非退化，因此限制後的類為零，恰在每條仍留在 $I'$ 中的循環都與 $\phi$ 配對為零時成立。原先配對為 $1$ 的循環會保留下來，恰在其所有支撐面都不含新增的邊時。
+\end{proof}
+
+\begin{remark}
+若每條候選配對邊可以獨立啟用並各有固定費用，定理~\ref{thm:hitting} 給出一個精確的加權擊中集合模型。實際路網的一項施工可能同時改變多個配對，此時在條件中代入施工後實際出現的 $F$，成本仍以施工項目計算。
+\end{remark}
+
+\begin{remark}[對偶維度為 $1$ 時的有限變數模型]
+此時可用每個標籤上的二元值 $y_v$ 表示一個 $0$-上鏈。$\phi$ 的限制為零類，恰在每條保留的獨立邊 $uv$ 上都有 $\phi(uv)=y_u+y_v$。若配對邊可獨立購買，固定 $y$ 後必須購買的恰是違反此等式的獨立邊，而無法購買的邊則強制滿足等式。因此只需在 $n$ 個二元值上最小化違反等式的總價格，即得精確最優值，無須列舉所有循環。
+\end{remark}
+
+\begin{example}[Sioux Falls 的兩個選擇]
+在例~\ref{ex:sioux} 中取 $L=25$，此時只缺配對 $AC$ 與 $BE$。啟用 $AC$ 會加入三角形 $BDE$；啟用 $BE$ 會加入三角形 $ACD$，其邊界與 $BD+DE+EB$ 相差 $ABD+ABE+ACE+CDE$ 的邊界。故啟用任一配對都足以消除該類。在配對可獨立購買的模型中，最優值就是兩者價格的較小值。
+\end{example}
+
+\section{分組離散改善的計算複雜度}\label{sec:np}
+
+考慮單位成本的離散改善：每項改善可同時把一組邊的長度從 $2$ 降為 $1$。問題是判定能否以至多 $b$ 項改善，在固定時限下消除指定的類。
+
+\begin{theorem}[三個監測標籤即足以得到 NP 完全性]\label{thm:np}
+即使路網是無向、簡單、平面的串並聯圖，只有三個監測標籤，且邊長只取 $1$ 或 $2$，判定能否消除指定的一維類仍為 NP 完全。
+\end{theorem}
+
+\begin{proof}
+從集合覆蓋問題歸約 \cite{karp}。設宇集 $\{1,\ldots,m\}$ 非空，且每個元素至少屬於一個輸入集合。建造三條互不共用內部頂點、各長 $2$ 的 $s$--$t$ 短路徑，並在每條短路徑的第一邊各設一個不同的監測標籤。
+
+另建一條不含監測邊的走廊，由 $m$ 個區段串聯而成。區段 $i$ 為每個包含元素 $i$ 的輸入集合 $S_j$ 提供一條兩邊的並聯支線；支線使用專屬的中間頂點，兩邊長度起初為 $2$ 與 $1$。購買集合 $S_j$ 的改善，就是把它在各區段對應支線的第一邊縮為 $1$。所有改善的費用均為 $1$。
+
+取 $L=2m$。每個區段的最短長度是 $2$ 或 $3$，且恰在該元素被已購買的集合覆蓋時取 $2$。當三個監測標籤全被封閉時，唯一的通道是這條走廊，因此在時限內恢復可達，恰等價於買到一組集合覆蓋。對任何真子集的封閉情境，總有一條原本的短路徑仍然暢通。所以原複形是三角形的邊界，而指定的唯一非零一維類恰在全部標籤封閉時也可達的情況下消失。所建的圖的大小與集合關聯表呈線性關係。
+
+給定改善清單，驗證時只需對八種封閉情境查詢最短路並計算固定大小的邊界矩陣，故此問題屬於 NP。
+\end{proof}
+
+\begin{remark}
+此歸約允許一筆改善跨越多條實體邊，困難性來自分組改善，與最少標籤路徑及路徑升級問題相關 \cite{upgrade,labelpath}。一對一的改善模式、可分割的連續改善，以及不必化約為單一路徑升級的低維或固定參數演算法，仍是不同的問題。
+\end{remark}
+
+\section{數值驗證}\label{sec:numerics}
+
+例~\ref{ex:seven}、例~\ref{ex:sioux}（包括把 $A$ 的時間改為 $2$ 的情形）與命題~\ref{prop:reliability} 的數值，都以隨附程式重新計算，結果與本文所述一致。程式以 $\F$ 係數的標準欄消去計算持續同調，Sioux Falls 資料直接取自公開基準 \cite{sioux}。例~\ref{ex:metro} 依官方路網圖手算，未附程式。本文的定理均以文字證明，尚未形式化。
+
+\section*{資料與程式}
+本文的計算程式收錄於隨附的 GitHub 資料庫 \texttt{carry-and-\allowbreak locking-\allowbreak complexes}。在其 \texttt{code} 資料夾執行
+\begin{verbatim}
+python locking_examples.py verify
+\end{verbatim}
+可重現第~\ref{sec:numerics} 節的全部計算。
+
+\section*{AI 聲明}
+本文的研究構想、證明、數值計算與文稿均由人工智慧模型 GPT 龍娘（OpenAI GPT 模型）與 Claude 大小姐（Anthropic Claude 模型）產生。本文未經同儕審查，讀者應以第~\ref{sec:numerics} 節所述的驗證範圍判斷各結果的可信程度。
+
+\section*{致謝}
+感謝人類助手發起本研究，在模型之間傳遞與審閱成果，並整理發布本文。
+
+\begin{thebibliography}{99}
+\bibitem{persistence} A.~Zomorodian, G.~Carlsson, \emph{Computing persistent homology}, Discrete Comput. Geom. \textbf{33} (2005), 249--274. \href{https://doi.org/10.1007/s00454-004-1146-y}{doi:10.1007/s00454-004-1146-y}.
+\bibitem{span} M.~Karchmer, A.~Wigderson, \emph{On span programs}, in: Proc. 8th Annual Structure in Complexity Theory Conference, IEEE, 1993, pp.~102--111.
+\bibitem{sioux} Transportation Networks for Research Core Team, \emph{Transportation Networks for Research: Sioux Falls}, \url{https://github.com/bstabler/TransportationNetworks}.
+\bibitem{metro} 臺北大眾捷運股份有限公司，\emph{臺北捷運營運資訊與路網圖}，\url{https://web.metro.taipei/QRCode/TaipeiMetroGuides/TaipeiMetroGuide_Chinese.pdf}.
+\bibitem{reliability} J.~I.~Brown, C.~D.~C.~DeGagné, \emph{On the reliability roots of simplicial complexes and matroids}, preprint, 2018. \href{https://arxiv.org/abs/1809.10779}{arXiv:1809.10779}.
+\bibitem{pathmissing} D.~Grinberg, L.~Katthän, J.~B.~Lewis, \emph{The path-missing and path-free complexes of a directed graph}, preprint, 2021. \href{https://arxiv.org/abs/2102.07894}{arXiv:2102.07894}.
+\bibitem{bounded} G.~Baier, T.~Erlebach, A.~Hall, E.~Köhler, P.~Kolman, O.~Pangrác, H.~Schilling, M.~Skutella, \emph{Length-bounded cuts and flows}, ACM Trans. Algorithms \textbf{7} (2010), no.~1, Art.~4. \href{https://doi.org/10.1145/1868237.1868241}{doi:10.1145/1868237.1868241}.
+\bibitem{cutcomplex} M.~Bayer, M.~Denker, M.~Jelić Milutinović, R.~Rowlands, S.~Sundaram, L.~Xue, \emph{Topology of cut complexes of graphs}, SIAM J. Discrete Math. (2024). \href{https://doi.org/10.1137/23M1569034}{doi:10.1137/23M1569034}.
+\bibitem{alexander} A.~Björner, M.~Tancer, \emph{Combinatorial Alexander duality---a short and elementary proof}, Discrete Comput. Geom. \textbf{42} (2009), 586--593. \href{https://doi.org/10.1007/s00454-008-9102-x}{doi:10.1007/s00454-008-9102-x}.
+\bibitem{domination} R.~Aharoni, E.~Berger, R.~Meshulam, \emph{Eigenvalues and homology of flag complexes and vector representations of graphs}, Geom. Funct. Anal. \textbf{15} (2005), 555--566. \href{https://arxiv.org/abs/math/0312482}{arXiv:math/0312482}.
+\bibitem{karp} R.~M.~Karp, \emph{Reducibility among combinatorial problems}, in: Complexity of Computer Computations, Plenum, 1972, pp.~85--103. \href{https://doi.org/10.1007/978-1-4684-2001-2_9}{doi:10.1007/978-1-4684-2001-2\_9}.
+\bibitem{upgrade} B.~Dilkina, C.~P.~Gomes, A.~Sabharwal, \emph{Upgrading shortest paths in networks}, in: CPAIOR 2011, Lecture Notes in Comput. Sci. \textbf{6697}, Springer, 2011, pp.~76--91.
+\bibitem{labelpath} R.~Hassin, J.~Monnot, D.~Segev, \emph{Approximation algorithms and hardness results for labeled connectivity problems}, J. Comb. Optim. \textbf{14} (2007), 437--453. \href{https://doi.org/10.1007/s10878-007-9044-x}{doi:10.1007/s10878-007-9044-x}.
+\end{thebibliography}
+
+\end{document}

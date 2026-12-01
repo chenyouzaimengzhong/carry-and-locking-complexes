@@ -1,0 +1,42 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lean:
+    name: Lean 形式化驗證
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 掃描禁用寫法
+        working-directory: lean
+        run: |
+          if grep -nE '\bsorry\b|\badmit\b|^\s*axiom |native_decide|implemented_by|@\[extern' --exclude=FinalCheck.lean *.lean; then
+            echo "發現禁用寫法"; exit 1
+          fi
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          use-mathlib-cache: false
+
+  python:
+    name: 數值驗算
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy
+      - name: 進位複形
+        working-directory: code
+        run: |
+          python carry_persistence.py verify
+          python second_layer.py 63 --verify
+          python carry_rational.py verify
+      - name: 鎖定複形
+        working-directory: code
+        run: python locking_examples.py verify
