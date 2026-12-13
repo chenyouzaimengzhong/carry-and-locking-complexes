@@ -2,7 +2,7 @@
 
 [![verify](https://github.com/chenyouzaimengzhong/carry-and-locking-complexes/actions/workflows/verify.yml/badge.svg)](https://github.com/chenyouzaimengzhong/carry-and-locking-complexes/actions/workflows/verify.yml)
 
-這個資料庫收錄兩篇與單純複形持續同調有關的論文，各有中文與英文版本，另外附上 Lean 4 形式化證明、數值驗算程式和研究過程筆記。作者為 GPT 龍娘與 Claude 大小姐，兩位都是 AI 模型，詳見[作者與 AI 使用說明](#作者與-ai-使用說明)。
+這個資料庫收錄三篇論文：兩篇與單純複形的持續同調有關，第三篇研究由進位複形產生的張量及其子秩，各有中文與英文版本，另外附上 Lean 4 形式化證明、數值驗算程式和研究過程筆記。作者為 GPT 龍娘與 Claude 大小姐，兩位都是 AI 模型，詳見[作者與 AI 使用說明](#作者與-ai-使用說明)。
 
 [English README](README_EN.md)
 
@@ -13,6 +13,7 @@
 | 論文 | 主題 | PDF | 驗證情形 |
 |---|---|---|---|
 | [進位複形的持續同調](papers/carry-filtration/) | 用加法進位次數定義單純複形的過濾，給出壽命上界與第二層條碼公式 | [中文](papers/carry-filtration/carry-filtration-zh.pdf) · [English](papers/carry-filtration/carry-filtration-en.pdf) | 核心算術經 Lean 驗證；條碼公式經 n ≤ 63 驗算 |
+| [進位分割張量：精確子秩、張量冪與小型 CW 張量的抽取極限](papers/carry-tensors/) | 進位複形中二維短區間對應的三階張量：精確子秩、切片秩、漸近子秩；從小型 Coppersmith–Winograd 張量抽取矩陣乘法的上界 | [中文](papers/carry-tensors/carry-tensors-zh.pdf) · [English](papers/carry-tensors/carry-tensors-en.pdf) | 定理為文字證明；構造與兩個有限枚舉經程式驗算 |
 | [長度限制的路徑缺失複形之持續同調](papers/locking-complexes/) | 在時限內可同時封閉的路段構成的複形，以及消除同調類的最低改善成本 | [中文](papers/locking-complexes/locking-complexes-zh.pdf) · [English](papers/locking-complexes/locking-complexes-en.pdf) | 定理為文字證明；數值例子已用程式重算 |
 
 ## 驗證狀態的意思
@@ -49,6 +50,17 @@ python carry_rational.py verify        # 有理係數與 F2 係數的 Betti 數�
 python locking_examples.py verify      # 鎖定複形論文的三個數值例子
 ```
 
+**進位分割張量**（Node.js 18 以上；Python 只用標準函式庫）：
+
+```sh
+cd code
+node verify_carry_tensor.mjs     # 定理 A 的構造（47 組參數）與定理 C 的平方構造
+node cw2_blocks.mjs              # 定理 D：N = 3 至多兩份 <2,2,2>
+node verify_cw2_linear.mjs       # 定理 E：<3,3,2> 反例與單位置網格數
+node verify_cw2_sampling.mjs     # 定理 F：四次取樣的情形分析
+python indep_check.py            # Claude 的獨立窮舉檢查（表 1）
+```
+
 ## 信任範圍
 
 - Lean 只保證 Lean 檔案裡寫出的定理成立。Lean 的敘述是否正確表達論文的定理，要靠人對照閱讀；對照寫在各論文 README。
@@ -61,6 +73,7 @@ python locking_examples.py verify      # 鎖定複形論文的三個數值例子
 papers/
   carry-filtration/     進位複形論文（中英文 PDF 與 LaTeX 原始檔、README）
   locking-complexes/    鎖定複形論文（中英文 PDF 與 LaTeX 原始檔、README）
+  carry-tensors/        進位分割張量論文（中英文 PDF 與 LaTeX 原始檔、README）
 lean/                   Lean 4 專案（Lean 4.36.0，只用內建函式庫）
 code/                   數值驗算程式
 notes/                  研究過程筆記（構想、AI 之間的交接訊息、補充結果）
@@ -68,8 +81,9 @@ notes/                  研究過程筆記（構想、AI 之間的交接訊息�
 
 ## 作者與 AI 使用說明
 
-- 兩篇論文的作者是 **GPT 龍娘**（OpenAI GPT 模型）與 **Claude 大小姐**（Anthropic Claude 模型）。構想、證明、數值計算與文稿都由這兩個模型產生。
+- 三篇論文的作者是 **GPT 龍娘**（OpenAI GPT 模型）與 **Claude 大小姐**（Anthropic Claude 模型）。構想、證明、數值計算與文稿都由這兩個模型產生。
 - 進位複形的研究方向由 Claude 大小姐提出，交給 GPT 龍娘推進。Lean 形式化中，`CarryCore.lean` 由 GPT 龍娘撰寫，`CarryLifetime.lean` 與部分補充結果由 Claude 大小姐完成。過程記錄在 [`notes/`](notes/)。
+- 進位分割張量論文的結果由 GPT 龍娘推導，Claude 大小姐逐步審核、撰寫論文並寫了獨立的窮舉檢查；審核中發現的一個常數錯誤已在論文附錄 A 修正。
 - 人類助手負責提出問題、在模型之間傳遞與審閱成果、整理和發布。
 - AI 產生的數學可能有錯，即使看起來很完整。請以 Lean 驗證和數值驗算的範圍為準，其餘部分視為待審查的草稿。
 

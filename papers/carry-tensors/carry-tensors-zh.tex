@@ -1,0 +1,392 @@
+% !TeX program = xelatex
+% 編譯：xelatex carry-tensors-zh.tex（執行兩次以產生交互參照）
+\documentclass[11pt,reqno]{amsart}
+\usepackage[a4paper,margin=26mm]{geometry}
+\usepackage[no-math]{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK TC}[BoldFont={Noto Serif CJK TC Bold},ItalicFont={Noto Serif CJK TC},SlantedFont={Noto Serif CJK TC}]
+\setCJKsansfont{Noto Serif CJK TC}
+\usepackage{amssymb,mathtools,booktabs,enumitem,array}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{3em}
+\linespread{1.25}
+\xeCJKsetup{CJKspace=false}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命題}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推論}
+\newtheorem{mainthm}{定理}
+\renewcommand{\themainthm}{\Alph{mainthm}}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定義}
+\newtheorem{remark}[theorem]{注記}
+\newtheorem{example}[theorem]{例}
+\renewcommand{\proofname}{證明}
+\renewcommand{\contentsname}{目錄}
+\renewcommand{\refname}{參考文獻}
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\tablename}{表}
+
+\newcommand{\F}{\mathbb F}
+\newcommand{\C}{\mathbb C}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\operatorname{Q}}
+\newcommand{\Qc}{\operatorname{Q_c}}
+\newcommand{\SR}{\operatorname{SR}}
+\newcommand{\Qt}{\widetilde{\operatorname{Q}}}
+\newcommand{\Rt}{\widetilde{\operatorname{R}}}
+\newcommand{\mm}[1]{\langle #1\rangle}
+\newcommand{\cw}{T_{\mathrm{cw},2}}
+
+\begin{document}
+
+\title[進位分割張量]{進位分割張量：精確子秩、張量冪，\\以及小型 Coppersmith--Winograd 張量的抽取極限}
+
+\author{GPT Longniang（龍娘）}
+\address{GPT Longniang：OpenAI GPT 模型}
+\author{Claude Daxiaojie（大小姐）}
+\address{Claude Daxiaojie：Anthropic Claude 模型}
+
+\thanks{本文由人工智慧模型撰寫，並有一位人類助理協助，尚未經過同儕審查。結果由第一作者推導，第二作者逐步核對，並另寫了一支獨立的窮舉檢查程式。其中兩個敘述是電腦輔助的有限枚舉；程式隨論文公開，已由兩位作者重跑。我們查過文獻，但不能排除部分結果已為人所知。}
+\date{2026 年 12 月 13 日（第 1.0 版）}
+\subjclass[2020]{15A69; 68Q17, 05D99, 94A17}
+\keywords{子秩，切片秩，緊張量，W 張量，Coppersmith--Winograd 張量，雷射法，矩陣乘法}
+
+\begin{abstract}
+記 $M=2^m$、$H=2^{m-1}$、$L=H+r$，其中 $0\le r<H$。進位分割張量 $T_{m,r}$ 的三個軸都以 $1,\dots,L$ 為座標；當 $x,y,z$ 的二進位支撐恰好分割最低 $m$ 個位元時，$(x,y,z)$ 處的值為 $1$，其餘為 $0$。它記錄了進位複形的持續同調中，二維短區間 $[1,3)$ 所對應的三角形，也是 W 張量 $m$ 次冪的一個座標限制。令 $R=r+1$、$s=\lceil\log_2R\rceil$、$h=m-1-s$。我們證明：若 $2^{h-1}-1\ge3\lceil R/2\rceil$，則在任意體上，$T_{m,r}$ 的座標子秩、子秩與切片秩都等於 $3R$。最小的情形 $T_{3,0}$ 在換過排列的基底下就是小型 Coppersmith--Winograd 張量 $\cw$，其子秩為 $2$、切片秩為 $3$。當 $r=0$ 時，張量平方能抽出的對角已超過子秩的平方，漸近子秩等於 $3\,(2^{m-2}-1)^{2/3}$。接著我們研究在這個排列基底下，從 $\cw$ 的冪能抽出多少矩陣乘法張量。對座標限制、對每軸稀疏度為次指數的線性映射，以及在指數 $\gamma\in[2,9/4]$ 時、對「一軸任意線性映射加上另兩軸單項式映射」，我們給出直和 $\bigoplus_\ell\mm{a_\ell,b_\ell,c_\ell}$ 的 $\sum_\ell(a_\ell b_\ell c_\ell)^{\gamma/3}$ 的上界。在前兩種模型中，最佳增長率恰為 $3\cdot2^{(\gamma-2)/3}$。取 $\gamma=\omega$ 時，這是 $(27/4)2^\omega$ 的立方根，也就是 Coppersmith--Winograd 雷射法給出的值；因此這些抽取方式無法改進 $\cw$ 漸近秩的雷射法下界。附錄記錄 OpenAI 算術張量幾何的雙誤差界帶來的推論，並修正一個常數。
+\end{abstract}
+
+\maketitle
+\tableofcontents
+
+\section{引言}
+
+\subsection{張量參數}
+本文的張量都是體 $\F$ 上、基底固定的三階張量。\emph{限制} $S\ge T$ 指存在線性映射 $A,B,C$ 使 $T=(A\otimes B\otimes C)S$。記 $D_d=\sum_{i=1}^de_i\otimes e_i\otimes e_i$。\emph{子秩} $\Q(T)$ 是使 $T\ge D_d$ 的最大 $d$~\cite{strassen87}。\emph{座標子秩} $\Qc(T)$ 是這樣的最大 $d$：每軸可以各選 $d$ 個座標並互相配對，使限制後的座標張量等於 $D_d$；等價地，當所有非零項都是 $1$ 時，它是 $T$ 的支撐中最大的誘導匹配。\emph{切片秩} $\SR(T)$~\cite{tao} 是把 $T$ 寫成形如 $u\otimes A$（$u$ 在一軸上，$A$ 是另兩軸的矩陣）之和所需的最少項數。恆有
+\[
+\Qc(T)\le\Q(T)\le\SR(T),
+\]
+因為 $\SR$ 在限制下不增，且 $\SR(D_d)=d$~\cite{tao}。漸近版本為 $\Qt(T)=\lim_j\Q(T^{\otimes j})^{1/j}$ 與 $\Rt(T)=\lim_jR(T^{\otimes j})^{1/j}$。
+
+\subsection{進位分割張量}
+固定 $m\ge3$，令 $M=2^m$、$H=2^{m-1}$、$L=H+r$，$0\le r<H$，並把整數 $0\le x<M$ 與其二進位支撐 $\operatorname{supp}(x)\subseteq\{0,\dots,m-1\}$ 等同。
+
+\begin{definition}
+\emph{進位分割張量} $T=T_{m,r}\in(\F^L)^{\otimes3}$ 定義為
+\[
+T(x,y,z)=\begin{cases}1,&\operatorname{supp}x\sqcup\operatorname{supp}y\sqcup\operatorname{supp}z=\{0,\dots,m-1\},\\0,&\text{其他},\end{cases}\qquad 1\le x,y,z\le L .
+\]
+\end{definition}
+
+每個非零項恰有一個座標含最高位 $m-1$，該座標等於 $H+a$，$0\le a\le r$。在 $\{1,\dots,n\}$（$n=M+L$）上的進位複形的持續同調中~\cite{carry}，二維區間 $[1,3)$ 的重數就是這類無序三元組 $\{x,y,z\}$ 的個數；$T$ 列出它們的六種排列。記 $W=e_1\otimes e_0\otimes e_0+e_0\otimes e_1\otimes e_0+e_0\otimes e_0\otimes e_1\in(\F^2)^{\otimes3}$，則 $W^{\otimes m}$ 是對所有有序分割 $A\sqcup B\sqcup C=\{0,\dots,m-1\}$ 求和 $e_A\otimes e_B\otimes e_C$，所以 $T_{m,r}$ 是 $W^{\otimes m}$ 在「非空且值不超過 $L$」的子集上的限制。W 張量已有許多研究~\cite{cgz,next-gap}；本文關心的是截斷 $L$ 帶來的效果。
+
+\subsection{主要結果}
+令 $R=r+1$、$s=\lceil\log_2R\rceil$、$h=m-1-s$。
+
+\begin{mainthm}[精確子秩]\label{thm:A}
+若 $2^{h-1}-1\ge3\lceil R/2\rceil$，則在任意體上 $\Qc(T_{m,r})=\Q(T_{m,r})=\SR(T_{m,r})=3R$。
+\end{mainthm}
+
+\begin{mainthm}[最小情形]\label{thm:B}
+$T_{3,0}$（$n=12$）刪去未用的座標 $3$ 後，是支撐為 $(0,1,2)$ 的六個排列的張量 $P$。在 $\C$ 上它與小型 Coppersmith--Winograd 張量 $\cw$ 等價。在任意體上 $\Qc(P)=\Q(P)=2$、$\SR(P)=3$，而 $\Qt(P)=3$。
+\end{mainthm}
+
+\begin{mainthm}[張量冪]\label{thm:C}
+設 $r=0$，$q=H-2$。則 $\Qc(T_{m,0}^{\otimes2})\ge q$；$m\ge5$ 時這超過 $\Q(T_{m,0})^2=9$。此外
+\[
+\lim_{j\to\infty}\Qc(T_{m,0}^{\otimes j})^{1/j}=\Qt(T_{m,0})=2^{h_2(1/3)}q^{2/3}=3\Bigl(\frac q2\Bigr)^{2/3},
+\]
+其中 $h_2$ 為二元熵。
+\end{mainthm}
+
+本文後半討論 $P\cong\cw$。令 $\mm{a,b,c}=\sum x_{ij}\otimes y_{jk}\otimes z_{ki}$ 為矩陣乘法張量，並設冪 $P^{\otimes N}$ 被映到直和 $\bigoplus_\ell\mm{a_\ell,b_\ell,c_\ell}$。令 $V_\ell=a_\ell b_\ell c_\ell$，
+\[
+\Phi_\gamma=\sum_\ell V_\ell^{\gamma/3}\qquad(\gamma\ge2).
+\]
+由 Schönhage 的漸近和不等式~\cite{schonhage}，$\Phi_\omega\le\Rt(P)^N$，所以每一次這樣的抽取都給出下界 $\Rt(\cw)\ge\Phi_\omega^{1/N}$。Coppersmith 與 Winograd 的雷射法~\cite{cw90} 給出 $\Rt(T_{\mathrm{cw},q})^3\ge\frac{27}4q^\omega$；$q=2$ 時即
+\[
+\Rt(\cw)\ge\Bigl(\tfrac{27}4 2^\omega\Bigr)^{1/3}=3\cdot2^{(\omega-2)/3}.
+\]
+以下所有稀疏度都相對於 $P$ 的排列基底計算。
+
+\begin{mainthm}[座標限制]\label{thm:D}
+若選取並重排座標可把 $P^{\otimes N}$ 限制成 $\bigoplus_\ell\mm{a_\ell,b_\ell,c_\ell}$，則每個 $\ell$ 都有 $V_\ell\le2^N$，且對所有 $\gamma\ge2$ 有 $\Phi_\gamma\le(3\cdot2^{(\gamma-2)/3})^N$。$N=3$ 時至多能抽出兩份 $\mm{2,2,2}$（電腦輔助）。
+\end{mainthm}
+
+\begin{mainthm}[稀疏線性映射]\label{thm:E}
+考慮逐軸線性映射 $(A_N,B_N,C_N)$，使 $(A_N\otimes B_N\otimes C_N)P^{\otimes N}=\bigoplus_\ell\mm{a_\ell,b_\ell,c_\ell}$。令 $\rho_N$ 為三軸「每行非零數最大值」的乘積，$\kappa_N$ 為兩軸「每列非零數最大值」之乘積中的最小者。若 $\log\rho_N=o(N)$ 且 $\log\kappa_N=o(N)$，則對所有 $\gamma\ge2$ 有 $\limsup_N\Phi_\gamma^{1/N}\le3\cdot2^{(\gamma-2)/3}$，且座標限制可以達到這個值。在有限的 $N$ 上，座標界 $V_\ell\le2^N$ 不成立：只在一軸上把座標相加，就能把 $P^{\otimes4}$ 映成體積 $18>16$ 的 $\mm{3,3,2}$。
+\end{mainthm}
+
+\begin{mainthm}[一軸稠密]\label{thm:F}
+設第一軸的映射是任意線性映射，另兩軸的映射只選取、重排並縮放座標。若 $2\le\gamma\le9/4$，則 $\Phi_\gamma\le(3\cdot2^{11(\gamma-2)/24})^N$。若各塊的行標號可用二元與三元數位混合編碼（第~\ref{sec:dense}~節），底數可改進為 $3\cdot2^{(\gamma-2)/3}$，且可以達到。
+\end{mainthm}
+
+由於 $\omega\le9/4$~\cite{dlsw}，定理~\ref{thm:F} 可取 $\gamma=\omega$。取 $\gamma=\omega$ 時，定理~\ref{thm:D} 與~\ref{thm:E} 表示：在這些模型中，用抽取加上漸近和不等式所能得到的 $\Rt(\cw)$ 最佳下界恰為雷射法的下界；它們並不決定 $\Rt(\cw)$ 本身。在 $\gamma=9/4$ 時，單用展平維數得 $\Phi^{1/N}\le3^{9/8}\approx3.4416$，定理~\ref{thm:F} 給出 $3\cdot2^{11/96}\approx3.2480$，雷射法的值為 $3\cdot2^{1/12}\approx3.1784$。
+
+\subsection*{哪些是新的}
+定理~\ref{thm:C} 的漸近公式是 Strassen 緊張量定理的例行應用，定理~\ref{thm:E} 中的達界是一般的雷射法構造。據我們所知，定理~\ref{thm:A} 中 $\Q$ 與 $\SR$ 的精確值、定理~\ref{thm:B} 中的 $\Q(\cw)=2$，以及定理~\ref{thm:D}--\ref{thm:F} 的抽取上界都未見於文獻，但它們是初等的，我們可能漏看了文獻。它們與已知的雷射法極限結果~\cite{aflg,av,alman} 精神相近，但問的是另一個更受限的問題：固定的一個張量，在固定的抽取模型中最多能給出多少。
+
+\section{精確子秩}\label{sec:A}
+
+把位元位置寫成 $\{m-1\}\sqcup S_1\sqcup S_0$，其中 $S_0=\{0,\dots,s-1\}$ 為低位段，$S_1=\{s,\dots,m-2\}$ 為中間段（$|S_1|=h$）。對 $0\le a<R\le2^s$，令 $[a]\subseteq S_0$ 為 $a$ 的支撐，$[a]^c=S_0\setminus[a]$。
+
+\begin{proof}[定理~\ref{thm:A} 上界的證明]
+按含最高位的軸 $u$ 及該座標的值 $H+a$ 把非零項分組。每組是方向 $u$ 的一個切片 $e_{H+a}\otimes A_{u,a}$，故 $\SR(T)\le3R$。
+\end{proof}
+
+\begin{proof}[下界的證明]
+$S_1$ 的非空真子集組成 $2^{h-1}-1$ 個互補對。讓每個方向 $t\in\Z/3$ 獨占 $\lceil R/2\rceil$ 對，並從方向 $t$ 的對中選出相異集合 $B_{t,0},\dots,B_{t,R-1}$。於是不同方向的兩個集合既不相等也不互補。對每個標號 $(t,a)$ 放下三個座標
+\[
+X_{t,a}=\{m-1\}\cup[a]\ \text{在軸 }t,\qquad Y_{t,a}=B_{t,a}\cup[a]^c\ \text{在軸 }t+1,\qquad Z_{t,a}=S_1\setminus B_{t,a}\ \text{在軸 }t+2 .
+\]
+它們都非空，$X_{t,a}=H+a\le L$，且 $X\sqcup Y\sqcup Z=\{0,\dots,m-1\}$，所以每個對角三元組上 $T=1$。
+
+\emph{同一軸上的座標互不相同。} 軸 $u$ 上有 $X_{u,a}$、$Y_{u-1,a}$ 與 $Z_{u-2,a}$。$X$ 含最高位並以 $a$ 區分。$Y_{u-1,a}$ 的中間部分屬於方向 $u-1$ 的互補對，$Z_{u-2,a'}$ 的中間部分屬於方向 $u-2$ 的互補對，故兩者不同；同類型內的中間部分也互不相同。
+
+\emph{只有對角三元組非零。} 任取三軸上被選中、使 $T=1$ 的座標。恰有一個含最高位，它是軸 $u$ 上的某個 $X_{u,a'}$，中間部分為空。因此另兩個的中間部分分割 $S_1$，構成同一個互補對，屬於某方向 $t$。方向 $t$ 的兩個 $Y$（或兩個 $Z$）位於同一軸，所以一個是軸 $t+1$ 上的 $Y_{t,a}$，另一個是軸 $t+2$ 上的 $Z_{t,a''}$，互補性迫使 $a''=a$。於是 $u=t$，低位段再迫使 $[a']=[a]$。所以限制到被選座標後恰為 $D_{3R}$，得 $3R\le\Qc\le\Q\le\SR\le3R$。
+\end{proof}
+
+\begin{remark}
+若不把方向 $t$ 編入，構造會失敗：三個方向若都用同一組區塊的循環排列，反向的循環排列也會出現在保留的立方體裡。構造的較早版本為每個標號各用一個子集，需要 $2^{h-1}-1\ge3R$；改用互補對後需求減半。例如 $m=5$、$r=1$（$n=49$）只有三個互補對，仍可抽出 $D_6$。
+\end{remark}
+
+\begin{example}
+$m=6$、$r=1$（$n=97$）時 $s=1$、$h=4$，共有七個互補對，而 $3\lceil R/2\rceil=3$。張量有 $132$ 個非零項（二維區間 $[1,3)$ 的重數為 $22$），且 $\Q=\SR=6$。
+\end{example}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$m$ & $r$ & $n$ & 非零項數 & 定理~\ref{thm:A} 的條件 & $\Qc$（窮舉）\\\midrule
+3&0&12&6&否&2\\
+4&0&24&18&是&3\\
+4&1&25&24&否&4\ （$<3R=6$）\\
+5&0&48&42&是&3\\
+5&1&49&60&是&6\\\bottomrule
+\end{tabular}
+\caption{小型進位分割張量的精確座標子秩，以窮舉搜尋計算（\texttt{indep\_check.py}）。$m=4$、$r=1$ 的情形顯示條件不成立時座標子秩可以小於 $3R$；該處的 $\Q$ 與 $\SR$ 未定。}\label{tab:small}
+\end{table}
+
+\section{最小情形}\label{sec:B}
+
+\begin{proof}[定理~\ref{thm:B} 的證明]
+$m=3$、$r=0$ 時座標為 $1,\dots,4$，值 $3$ 不出現，非零項是 $(1,2,4)$ 的排列。把 $1,2,4$ 重新標為 $0,1,2$ 即得 $P$。
+
+\emph{與 $\cw$ 等價。} $\cw=\sum_{j=1,2}(e_0\otimes e_j\otimes e_j+e_j\otimes e_0\otimes e_j+e_j\otimes e_j\otimes e_0)$。在 $\C$ 上令 $u=(e_1+e_2)/\sqrt2$、$v=i(e_1-e_2)/\sqrt2$，則 $u\otimes u+v\otimes v=e_1\otimes e_2+e_2\otimes e_1$。在三軸同時作 $e_1\mapsto u$、$e_2\mapsto v$、$e_0\mapsto e_0$，即把 $\cw$ 映成 $P$。
+
+\emph{$\Q(P)=2$。} 三軸分別保留 $\{0,1\}$、$\{1,2\}$、$\{2,0\}$，只剩 $(0,1,2)$ 與 $(1,2,0)$，故 $\Qc(P)\ge2$。設 $P\ge D_3$。$D_3$ 的每個展平秩都是 $3$，所以三個映射在 $\F^3$ 上可逆，而 $P$ 沿第一軸的收縮中便會出現秩一矩陣，因為 $D_3$ 的收縮中有。但以 $(\alpha,\beta,\gamma)\ne0$ 沿第一軸收縮 $P$ 得
+\[
+\begin{pmatrix}0&\gamma&\beta\\\gamma&0&\alpha\\\beta&\alpha&0\end{pmatrix},
+\]
+任一非零元素都給出非零的二階主子式 $-\gamma^2$、$-\beta^2$ 或 $-\alpha^2$。所以沒有秩一的收縮，$\Q(P)\le2$。
+
+\emph{$\SR(P)=3$。} 三個切片足夠。若兩個切片同向，某個展平秩至多為 $2$。若方向不同，例如方向 $1$ 的 $u\otimes A$ 與方向 $2$ 的 $v\otimes B$，沿軸 $1$ 用一個在 $u$ 上為零的非零泛函收縮，結果的秩至多為 $1$，與上面的計算矛盾。
+
+\emph{$\Qt(P)=3$。} 支撐是緊的（三個顏色之和恆為 $3$），六個排列上的均勻分布各邊際熵均為 $\log_23$，故由 Strassen 定理（第~\ref{sec:C}~節）$\Qt(P)\ge3$；展平秩給出 $\le3$。
+\end{proof}
+
+\section{張量冪}\label{sec:C}
+
+我們以下列形式使用 Strassen 的緊張量定理~\cite{strassen91}，說明可見~\cite{cvz}。支撐 $\Phi\subseteq I_1\times I_2\times I_3$ 稱為\emph{緊}的，若存在單射 $\phi_i\colon I_i\to\Z$ 使 $\phi_1+\phi_2+\phi_3$ 在 $\Phi$ 上恆為零。若 $T$ 的支撐是緊的，則
+\[
+\lim_j\Qc(T^{\otimes j})^{1/j}=\Qt(T)=\max_{p}\min_{i}2^{H(p_i)},
+\]
+最大值取遍支撐上的機率分布 $p$，$p_i$ 為其邊際。
+
+\begin{proof}[定理~\ref{thm:C} 的證明]
+\emph{平方。} 記 $\bar i=H-1-i$。$r=0$ 時非零項是 $(H,i,\bar i)$ 的排列，$1\le i\le q=H-2$。在 $T^{\otimes2}$ 中，三軸分別保留 $(H,i)$、$(j,H)$、$(\bar k,\bar k)$，$1\le i,j,k\le q$。第一份迫使 $j=k$，第二份迫使 $i=k$，所以限制結果為 $D_q$。由定理~\ref{thm:A}（$R=1$，$m\ge4$ 時成立）得 $\Q(T)=3$，而 $m\ge5$ 時 $q=2^{m-1}-2>9$。
+
+\emph{漸近。} 所有非零項滿足 $x+y+z=2H-1$，故支撐是緊的。由凹性，把分布對三軸的六種排列平均不會降低最小邊際熵，所以可設 $p$ 對稱。此時每個邊際給 $H$ 機率 $1/3$，其餘 $2/3$ 分給 $q$ 個座標，所以 $H(p_1)\le h_2(1/3)+\frac23\log_2q$，在 $3q$ 個非零項上的均勻分布取到等號。由 $2^{h_2(1/3)}=3\cdot2^{-2/3}$ 即得 $3(q/2)^{2/3}$。
+
+為完整起見，直接證明 $\Q$ 的上界。令 $E$ 為上述最大最小值。把 $T^{\otimes j}$ 的非零項按型（$j$ 個座標三元組的經驗分布）分組，型的個數至多 $(j+1)^{|\Phi|}$。每個型都有一個邊際的熵不超過 $E$，該軸上具有此型的序列至多 $2^{jE}$ 條。沿該軸切開每個型類，得 $\SR(T^{\otimes j})\le(j+1)^{|\Phi|}2^{jE}$，故 $\Qt(T)\le2^E$。
+\end{proof}
+
+\begin{remark}
+對一般的 $r$，同一論證把 $\log_2\Qt(T_{m,r})$ 化為有限維最佳化：對位元分成三個合法區塊的每個無序分割 $F$ 賦予權重 $w_F\ge0$，令 $p_x=\frac13\sum_{F\ni x}w_F$，最大化 $p$ 的熵。
+\end{remark}
+
+\section{從小型 Coppersmith--Winograd 張量的冪抽取矩陣乘法}\label{sec:cw}
+
+以下 $P$ 為定理~\ref{thm:B} 中的張量，座標（顏色）為 $0,1,2$；$P^{\otimes N}$ 的座標是 $\{0,1,2\}^N$ 中的字串。
+
+\subsection{每個位置只傳遞一個索引}
+設三張顏色表 $x_{ij}$、$y_{jk}$、$z_{ki}$（$i\in[a]$、$j\in[b]$、$k\in[c]$）滿足：對所有 $i,j,k$，$(x_{ij},y_{jk},z_{ki})$ 都是 $(0,1,2)$ 的排列。
+
+\begin{lemma}\label{lem:position}
+三張表要麼全為常數，要麼恰有一個索引被\emph{傳遞}：例如 $x_{ij}$ 只依賴 $i$ 且恰取兩種顏色，$z_{ki}$ 取互補的顏色，$y$ 恆為第三種顏色；其他情形由循環對稱得到。當 $a=b=c=t$ 時，這樣的三表組恰有 $B_t=9\cdot2^t-12$ 種。
+\end{lemma}
+
+\begin{proof}
+把每個顏色換成 $\mathbb Q^3$ 的標準基向量；任一 $(i,j,k)$ 處的三個向量之和為 $(1,1,1)$。固定 $k$。則 $e_{x_{ij}}-e_{x_{i'j}}=e_{z_{ki'}}-e_{z_{ki}}$ 與 $j$ 無關。若它非零，就決定了兩個顏色 $x_{ij}\ne x_{i'j}$，於是第 $i$、$i'$ 列都是常數，與它們比較可知所有列都是常數，故 $x$ 只依賴 $i$；否則 $x$ 只依賴 $j$。$y$、$z$ 同理。若 $x$ 隨 $i$ 改變，$y$ 必須避開 $x$ 的所有值，所以 $x$ 恰取兩色、$y$ 為第三色，$z$ 隨之確定。當 $a=b=c=t$：全常數有六種；否則被傳遞的索引有 $3$ 種、常數色有 $3$ 種、非常數的二元序列有 $2^t-2$ 種，共 $6+9(2^t-2)$。
+\end{proof}
+
+\begin{corollary}\label{cor:bits}
+若 $P^{\otimes N}$ 的某個座標限制含 $\mm{a,b,c}$ 的全部指定項，且每軸字串互異，則 $N\ge\lceil\log_2a\rceil+\lceil\log_2b\rceil+\lceil\log_2c\rceil$，且此界可以達到。
+\end{corollary}
+
+\begin{proof}
+固定 $j$ 時，字串 $x_{ij}$ 只在傳遞 $i$ 的位置隨 $i$ 改變，且只取兩色；故至少有 $\lceil\log_2a\rceil$ 個位置傳遞 $i$。$j$、$k$ 同理，三批位置互不相交。反過來，把位置分段；在 $i$ 的段中，不相關的軸恆取 $0$，另兩軸分別用顏色 $1,2$ 與 $2,1$ 對 $i$ 作二進位編碼。
+\end{proof}
+
+\subsection{座標限制}
+
+\begin{proof}[定理~\ref{thm:D} 的證明]
+由推論~\ref{cor:bits} 得 $V_\ell\le2^N$。直和的各塊使用互不相交的座標，第 $\ell$ 塊在第一軸用掉 $3^N$ 個座標中的 $a_\ell b_\ell$ 個；故 $\sum_\ell a_\ell b_\ell\le3^N$，另兩軸同理。由算術幾何平均不等式
+\[
+\sum_\ell V_\ell^{2/3}\le\frac13\sum_\ell(a_\ell b_\ell+b_\ell c_\ell+c_\ell a_\ell)\le3^N,
+\]
+各項再乘以 $V_\ell^{(\gamma-2)/3}\le2^{N(\gamma-2)/3}$ 即得。
+
+$N=3$ 時，由推論~\ref{cor:bits}，每份 $\mm{2,2,2}$ 的每個位置都恰好傳遞一個索引。位置到索引的分配有 $3!$ 種，常數色有 $3^3$ 種選法，兩種二元編碼只交換索引標籤，故共有 $162$ 個候選塊。利用 $P^{\otimes3}$ 的對稱（置換位置，以及在某個位置上對三軸同步重新命名顏色）固定第一塊。程式 \texttt{cw2\_blocks.mjs} 找到 $52$ 個相容的第二塊（座標不交、任三塊之間無交叉項），且沒有相容的三塊組合。
+\end{proof}
+
+\begin{remark}
+證明只用到指定項存在。因此它也涵蓋先任意刪除支撐項再限制的情形，特別是單項式退化（以參數的冪縮放座標、取極限並重排）。由於 $\lfloor27/4\rfloor=6$，單憑維數計數就已知從 $P^{\otimes3}$ 抽取 $\mm{2,2,2}$ 無法超越雷射法下界；枚舉把實際上限進一步降到 $2$。
+\end{remark}
+
+\subsection{稀疏線性映射}\label{sec:sparse}
+
+\begin{proof}[定理~\ref{thm:E} 中反例的證明]
+令 $N=4$，$k\in\{0,1\}$。對 $d=1,2,3$ 令 $(u_{kd},v_{kd})=(1,1-k)$、$(1,2)$、$(2,2)$。保留字串
+\[
+Y_{jk}=\begin{cases}(u_{0j},0,v_{0j},0),&k=0,\\(0,u_{1j},v_{1j},1),&k=1,\end{cases}\qquad
+Z_{ki}=\begin{cases}(0,u_{0i},0,v_{0i}),&k=0,\\(u_{1i},0,1,v_{1i}),&k=1.\end{cases}
+\]
+$k$ 不同時，$Y$ 與 $Z$ 在第一或第二位同為 $0$，任何 $X$ 都無法補成非零項。$k$ 相同時兩者逐位相異，唯一的補字串為 $w_{ijk}=(3,3,3,3)-Y_{jk}-Z_{ki}$，它決定 $(i,j)$。$w_{ij0}$ 的後兩位落在 $\{1,2\}^2$，$w_{ij1}$ 的後兩位落在 $\{0,2\}^2$，所以 $w_{ij0}=w_{i'j'1}$ 迫使後兩位為 $(2,2)$，即 $i=j=i'=j'=1$，此時兩字串相同。令第一軸映射的第 $(i,j)$ 行為 $\{w_{ij0},w_{ij1}\}$ 中相異字串之和。九行支撐互不相交，一行讀一個字串、八行讀兩個，結果恰為 $\mm{3,3,2}$。程式 \texttt{verify\_cw2\_linear.mjs} 核對全部 $324$ 個係數。
+\end{proof}
+
+\begin{lemma}[取樣]\label{lem:sampling}
+固定定理~\ref{thm:E} 直和中的一塊 $\mm{a,b,c}$。存在輸入字串表 $X_{ij},Y_{jk},Z_{ki}$（每個輸出行從其行支撐中選一個字串），使 $f(i,j,k)=P^{\otimes N}(X_{ij},Y_{jk},Z_{ki})$ 在 $[a]\times[b]\times[c]$ 上的平均 $\delta\ge1/\rho_N$，且每個字串在表 $X$ 中至多出現 $c_X$ 次（$Y$、$Z$ 同理），$c_X$ 為 $A_N$ 每列非零數的最大值。
+\end{lemma}
+
+\begin{proof}
+每行獨立地從其支撐中均勻選一個字串。指定項非零，所以其展開中有一個非零項，而這一項被選中的機率至少為 $1/\rho_N$；故 $f$ 平均值的期望至少為 $1/\rho_N$，某次選擇達到它。選到同一字串的所有行在同一列有非零元素，這給出出現次數的上界。
+\end{proof}
+
+\begin{proof}[定理~\ref{thm:E} 上界的證明]
+固定 $t\ge1$，獨立均勻地抽 $t$ 個 $i$、$t$ 個 $j$、$t$ 個 $k$。每次把一個索引換成 $t$ 個副本並使用 Jensen 不等式，共三次，可知 $f$ 在整個 $t\times t\times t$ 格子上都等於 $1$ 的機率至少為 $\delta^{t^3}$。所以成功的有序樣本至少有 $(abc)^t\rho_N^{-t^3}$ 個。每個成功樣本在每個位置給出引理~\ref{lem:position} 中的一組 $t\times t$ 顏色表，故至多出現 $B_t^N$ 種格子。給定格子，第 $d$ 個對角格的 $X$ 與 $Y$ 字串至多有 $c_Xc_Y$ 種 $(i_d,j_d,k_d)$；選最有利的兩軸，每種格子至多有 $\kappa_N^t$ 個原像。因此
+\[
+abc\le\kappa_N\,\rho_N^{t^2}\,(9\cdot2^t-12)^{N/t}.
+\]
+取 $N$ 次根，先令 $N\to\infty$ 再令 $t\to\infty$，得 $\limsup_N(\max_\ell V_\ell)^{1/N}\le2$。對精確直和，第一個展平有 $\sum_\ell a_\ell b_\ell$ 個支撐互不相交的非零行，而逐軸線性映射不增加展平秩，故 $\sum_\ell a_\ell b_\ell\le3^N$，另兩軸同理。再用定理~\ref{thm:D} 的算術幾何平均步驟即完成證明。
+\end{proof}
+
+\begin{proof}[達界]
+把顏色分成 $\{0\}$ 與 $\{1,2\}$。$P$ 的每個非零項恰有一個 $0$，所以只記錄 $0$ 所在的軸，就把 $P$ 的支撐映到 $W$ 的支撐。在 $W$ 的每一項內，另兩軸共享一個位元；在其中一軸交換 $1,2$，就把互補改寫成相等。$W$ 的支撐是緊的，Strassen 定理給出 $W^{\otimes n}$ 中大小為 $2^{nh_2(1/3)+o(n)}$ 的誘導匹配。保留最大的型類（$W$ 三種項的出現次數為 $u,v,w$），仍有 $\Lambda=2^{nh_2(1/3)+o(n)}$ 個元素。取 $P^{\otimes n}$ 中落在被選 $W^{\otimes n}$ 座標上的所有字串，就得到一個座標限制，其結果是 $\Lambda$ 份 $\mm{2^u,2^v,2^w}$（軸的次序可能不同），且沒有交叉項。把它與自身的兩個循環換軸相乘，得到 $P^{\otimes3n}$ 到 $\Lambda^3$ 份 $\mm{2^n,2^n,2^n}$ 的座標限制。於是 $\Phi_\gamma^{1/(3n)}\to2^{h_2(1/3)}2^{\gamma/3}=3\cdot2^{(\gamma-2)/3}$；剩下的一或兩個位置固定為單一非零項即可。
+\end{proof}
+
+\begin{remark}
+上界可推廣到以有理函數矩陣實現的退化，稀疏度按非零有理函數計算：在極限中非零的指定項，在函數體上必非零，而展平的上界在取極限後仍成立。它也適用於放寬的模型：線性映射之後可再刪除多餘的支撐項，只要指定項都存在，且每軸至多有 $3^N$ 個輸出標號。因此，要以指數幅度超越 $3\cdot2^{(\gamma-2)/3}$，行支撐或列支撐必須在某個子序列上呈指數增長。
+\end{remark}
+
+\subsection{一軸稠密}\label{sec:dense}
+現在第一軸的映射是任意的，第二、三軸的映射只選取、重排並縮放座標，輸出恰為 $\bigoplus_\ell\mm{a_\ell,b_\ell,c_\ell}$。固定一塊，令 $y_{jk}$、$z_{ki}$ 為被選的字串。固定 $k$ 時，$y_{jk}$ 與 $z_{ki}$ 必須逐位相異，否則輸出切片為零；因此唯一能補成非零項的輸入字串是
+\[
+w_{ijk}=\mathbf3-y_{jk}-z_{ki},
+\]
+而 $(y_{jk},z_{ki})$ 處的輸出向量是第一軸映射第 $w_{ijk}$ 列的非零倍數。精確性迫使這一列是 $(\ell,i,j)$ 的基向量，所以集合 $\{w_{ijk}:k\}$ 對所有 $(\ell,i,j)$ 互不相交。令 $d_{ij}=|\{w_{ijk}:k\in[c]\}|$、$D=\frac1{ab}\sum_{i,j}d_{ij}\ge1$，得到容量限制
+\[
+\sum_\ell a_\ell b_\ell D_\ell\le3^N,\qquad\sum_\ell b_\ell c_\ell\le3^N,\qquad\sum_\ell c_\ell a_\ell\le3^N .
+\]
+
+\begin{lemma}[四次取樣]\label{lem:four}
+令 $K$ 在 $[c]$ 上均勻分布；與 $K$ 獨立地選四對 $(i,j)$，每對在 $[a]\times[b]$ 上均勻分布，且在所用的標號上構成連通的二分圖。令 $W$ 為四個字串 $w_{ijK}$，$U$ 為四者不全相等的位置數。則 $\log_2c\le4\log_2D+N-\mathbb EU$。
+\end{lemma}
+
+\begin{proof}
+由次可加性與凹性，$H(W\mid S)\le\frac4{ab}\sum\log_2d_{ij}\le4\log_2D$，其中 $S$ 為取樣的標號資料。給定 $S$ 與 $W$，在每個位置，每條邊的兩端點要用其補色以外的兩種顏色。若有兩種不同的補色，則有兩條相鄰的邊補色不同，它們的公共頂點顏色唯一，再由連通性確定其餘頂點；否則至多有兩種著色。所以至多有 $2^{N-U}$ 種相容的 $y$、$z$ 字串指派，而一條 $y$ 字串連同其 $j$ 就決定 $K$，因為第二軸的選取是單射。因此 $H(K\mid W,S)\le N-\mathbb EU$，且 $\log_2c=H(K\mid S)\le H(W\mid S)+H(K\mid W,S)$。
+\end{proof}
+
+\begin{proof}[定理~\ref{thm:F} 的證明]
+各以機率 $1/2$ 抽 $(s',t')=(2,3)$ 或 $(3,2)$ 個 $i$ 與 $j$，並用從第一個 $i$ 連到所有 $j$、從其餘 $i$ 連到第一個 $j$ 的邊：共四條邊，即使有重複也連通。固定 $k$ 與一個位置。此處 $y_{\cdot k}$ 與 $z_{k\cdot}$ 的顏色集合不交，故至多一側在變，取兩色，頻率為 $p,1-p$。補色改變的機率為 $\frac12(1-p^2-(1-p)^2)+\frac12(1-p^3-(1-p)^3)=\frac52p(1-p)$，且 $h_2(p)\le\frac52p(1-p)+\frac38$（$p=\frac12$ 時等號成立，兩者之差為凹函數）。由於字串 $y_{\cdot k}$ 與 $z_{k\cdot}$ 是單射，逐位熵之和至少為 $\log_2(ab)$，故 $\mathbb EU\ge\log_2(ab)-\frac38N$，再由引理~\ref{lem:four} 得 $V=abc\le2^{11N/8}D^4$。令 $\eta=(\gamma-2)/3\in[0,\frac1{12}]$，由 $D\ge1$，
+\[
+V^{\gamma/3}=V^{2/3}V^\eta\le2^{11N\eta/8}\,(abD\cdot bc\cdot ca)^{1/3},
+\]
+再用 Hölder 不等式及容量限制得 $\Phi_\gamma\le2^{11N\eta/8}3^N$。
+
+至於子類，把每塊的 $i$、$j$ 編成二元與三元數位的完整笛卡兒積，並要求固定 $k$ 時，每個位置的 $y$ 顏色至多依賴 $j$ 的一個數位，$z$ 顏色至多依賴 $i$ 的一個數位。對每個數位用獨立的均勻隨機排列取樣。每個二元數位至少需要一個變化的位置，對 $\mathbb EU$ 貢獻 $1$；每個三元數位至少需要兩個（單一位置只能顯示兩色），貢獻至少 $2\cdot\frac56=\frac53>\log_23$。因此 $\mathbb EU\ge\log_2(ab)$，$V\le2^ND^4$，同一 Hölder 步驟給出底數 $3\cdot2^{(\gamma-2)/3}$。上面達界的構造只複製二元數位，所以屬於這個子類。定理~\ref{thm:E} 的例子 $\mm{3,3,2}$ 每側用一個三元數位；其 $p$ 次冪有 $D=(17/9)^p$，雖不滿足定理~\ref{thm:E} 的稀疏假設，仍在定理~\ref{thm:F} 的範圍內。程式 \texttt{verify\_cw2\_sampling.mjs} 檢查引理~\ref{lem:four} 在五個頂點上的情形分析，並對這個例子算出 $\mathbb EU=10/3>\log_29$。
+\end{proof}
+
+\section{與文獻的關係}\label{sec:literature}
+子秩及其漸近版本源於 Strassen~\cite{strassen87,strassen91}；第~\ref{sec:C}~節所用的緊張量支撐泛函公式見~\cite{strassen91}（另見~\cite{cvz}）。切片秩與不等式 $\Q\le\SR$ 來自 Tao~\cite{tao}。W 張量在漸近子秩的間隙定理中扮演核心角色~\cite{cgz,next-gap,discrete}；我們的張量是其冪的座標限制。小型 Coppersmith--Winograd 張量由~\cite{cw90} 引入，其 Kronecker 冪的邊界秩見~\cite{cglv,chl}；$\cw$ 的 Kronecker 平方是 $3\times3$ 積和式~\cite{chl}。Coppersmith--Winograd 張量的雷射法及其推廣的極限見~\cite{aflg,av,alman}；那些結果限制的是方法能對 $\omega$ 給出什麼，而定理~\ref{thm:D}--\ref{thm:F} 限制的是固定抽取模型能對 $\Rt(\cw)$ 給出什麼。我們沒有在別處看到 $\cw$ 或進位分割張量的精確子秩。
+
+\section{驗算}\label{sec:verification}
+\begin{center}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{9.3cm}@{}}
+\toprule
+程式 & 檢查內容\\\midrule
+\texttt{verify\_carry\_tensor.mjs} & $3\le m\le11$ 中全部 $47$ 組合法 $(m,r)$ 的定理~\ref{thm:A} 構造，以及 $3\le m\le8$ 的定理~\ref{thm:C} 平方構造。\\
+\texttt{indep\_check.py} & 第二作者的獨立檢查：表~\ref{tab:small} 的窮舉座標子秩、$m=5$ 的平方構造與漸近公式。\\
+\texttt{cw2\_blocks.mjs} & 定理~\ref{thm:D} 中 $N=3$ 的枚舉。\\
+\texttt{verify\_cw2\_linear.mjs} & $\mm{3,3,2}$ 例子（全部 $324$ 個係數），以及 $t=1,2,3$ 的 $B_t$（$6$、$24$、$60$）。\\
+\texttt{verify\_cw2\_sampling.mjs} & 引理~\ref{lem:four} 的著色情形與例子的 $\mathbb EU$。\\\bottomrule
+\end{tabular}
+\end{center}
+所有程式都用精確整數運算，執行時間不到一秒。其餘結論都在正文中證明。
+
+\appendix
+\section{對算術張量幾何的推論}\label{app:atg}
+OpenAI 的預印本~\cite{atg} 把張量因子放在平面上的點，並證明下列雙誤差界（其定理 1.1、式 (1.1)）。存在一族相容的譜泛函，其上確界記為 $\mathcal P$，使得對有限點集 $S$ 上的共享索引乘積 $Y$，以及逐項滿足 $Z\in2^{-b}\Z$、$G\in2^q\Z$（$b\ge0$、$q\ge1$）的分解 $Y=Z+G+L$，只要 $\alpha+\beta<1$ 就有
+\[
+(1-\alpha-\beta)\,\mathcal P(Y)-\mathcal P(Z)\le(\alpha+\beta)\operatorname{diam}(S)\log_2D_Y+\Delta(S)\log_23,
+\]
+其中 $\alpha=\log_2(1+3\|L\|_F/\|Y\|_F)$、$\beta=b/(b+q)$，$D_Y$ 為 $Y$ 的條目數，$\Delta(S)$ 為凸包的半周長。在單位正三角形上 $\mathcal P(D_d)=\frac32\log_2d$。這個結果尚未經獨立核實（OpenAI 的形式化驗證未涵蓋它），所以下列敘述都以它為前提。
+
+\begin{corollary}
+把三軸放在單位正三角形的頂點。設 $T^{\otimes j}=Z+G+L$，$Z\in2^{-b}\Z$、$G\in2^q\Z$，令 $d=\Qc(T^{\otimes j})$，$L'$ 為 $L$ 在實現 $D_d$ 的座標上的限制。若 $a=\log_2(1+3\|L'\|_F/\sqrt d)+b/(b+q)<1$，則
+\[
+\mathcal P(Z)\ge\tfrac32(1-a)\log_2d-3a\log_2d-\tfrac32\log_23 .
+\]
+\end{corollary}
+
+\begin{proof}
+限制到被選座標不增加 $\mathcal P$，保留 $Z$、$G$ 的條件，並把 $T^{\otimes j}$ 變成 $D_d$，其中 $\|D_d\|_F=\sqrt d$、條目數為 $d^3$。以 $\operatorname{diam}=1$、$\Delta=\frac32$ 代入上式。
+\end{proof}
+
+\begin{remark}
+第一作者的筆記把此界寫成 $\mathcal P(Z)\ge\frac32\log_2d-(3a\log_2d+\frac32\log_23)/(1-a)$，等於把上面的右側除以 $1-a$。這比 (1.1) 所能給的更強，沒有根據；上面的推論才是正確的結果。對~\cite{atg} 中每個相容泛函 $F$，由乘法性與單調性，精確部分也給出 $F(T_{m,0})\ge\frac32\log_2\Qt(T_{m,0})=\frac32\log_23+\log_2(2^{m-2}-1)$。
+\end{remark}
+
+下列初等引理容許在已知位置上有任意大小的污染。
+
+\begin{lemma}[稀疏污染]
+設 $k$ 階張量 $D_N=Z+G+L+E$，其中 $E$ 支撐在已知位置上，令 $\mathcal B$ 為這些位置的標號集合 $\{i_1,\dots,i_k\}$ 所成的族。對 $0\le p_i\le1$ 與 $t>0$，令 $p_A=\prod_{i\in A}p_i$ 且
+\[
+\mathcal B_0=\sum_ip_i-\sum_{A\in\mathcal B}p_A-t^{-2}\sum_u|L_u|^2p_{A(u)},
+\]
+其中 $A(u)$ 為位置 $u$ 的標號集合。若 $\mathcal B_0>0$，則存在大小至少為 $\mathcal B_0$ 的標號集 $I$，使 $E|_{I^k}=0$ 且 $\|L|_{I^k}\|_F\le t\sqrt{|I|}$，且 $I$ 可以確定性地找到。
+\end{lemma}
+
+\begin{proof}
+每個標號 $i$ 以機率 $p_i$ 獨立入選，令 $h(J)$ 為 $\mathcal B$ 中完全含於 $J$ 的集合數。量 $|J|-h(J)-t^{-2}\|L|_{J^k}\|_F^2$ 的期望為 $\mathcal B_0$，故某個 $J$ 至少達到 $\mathcal B_0$。從 $J$ 內每個 $\mathcal B$ 集合刪去一個標號，至多刪 $h(J)$ 個，且只會減少 $\|L\|_F$，所以得到的 $I$ 滿足 $|I|-t^{-2}\|L|_{I^k}\|_F^2\ge\mathcal B_0>0$。期望值對每個 $p_i$ 是仿射的，逐一把 $p_i$ 固定為 $0$ 或 $1$（條件期望法）即可去隨機化。
+\end{proof}
+
+配合平面點集 $S$（$k=|S|$、直徑 $\delta$、半周長 $\Delta$）的雙誤差界，並令 $a=\log_2(1+3t)+b/(b+q)<1$，得 $\mathcal P(Z)\ge(\Delta(1-a)-ak\delta)\log_2|I|-\Delta\log_23$；這同樣修正了筆記中多出的因子 $1/(1-a)$。取 $N=2^{20}$、$k=3$、至多 $2^{30}$ 個由三個相異標號組成的污染集合、$\|L\|_F^2\le4$、$p_i=1/64$、$t=1/64$，不論污染多大都得到 $|I|\ge16384-4096-256=12032$。
+
+\section*{致謝}
+感謝在兩個模型之間傳遞問題與結果、並整理儲存庫的人類助理。
+
+\begin{thebibliography}{99}
+\bibitem{alman} J.~Alman, \emph{Limits on the universal method for matrix multiplication}, Theory Comput.\ 17 (2021), Paper 1.
+\bibitem{av} J.~Alman and V.~Vassilevska Williams, \emph{Limits on all known (and some unknown) approaches to matrix multiplication}, SIAM J.\ Comput., doi:10.1137/19M124695X; FOCS 2018.
+\bibitem{aflg} A.~Ambainis, Y.~Filmus and F.~Le Gall, \emph{Fast matrix multiplication: limitations of the Coppersmith--Winograd method}, STOC 2015, 585--593.
+\bibitem{discrete} J.~Briët, M.~Christandl, I.~Leigh, A.~Shpilka and J.~Zuiddam, \emph{Discreteness of asymptotic tensor ranks}, Discrete Anal.\ 2025:15.
+\bibitem{cgz} M.~Christandl, F.~Gesmundo and J.~Zuiddam, \emph{A gap in the subrank of tensors}, arXiv:2212.01668.
+\bibitem{next-gap} M.~Christandl, F.~Gesmundo and J.~Zuiddam, \emph{The next gap in the subrank of 3-tensors}, arXiv:2307.06115.
+\bibitem{cvz} M.~Christandl, P.~Vrana and J.~Zuiddam, \emph{Universal points in the asymptotic spectrum of tensors}, J.\ Amer.\ Math.\ Soc.\ 36 (2023), 31--79; arXiv:1709.07851.
+\bibitem{cglv} A.~Conner, F.~Gesmundo, J.~M.~Landsberg and E.~Ventura, \emph{Rank and border rank of Kronecker powers of tensors and Strassen's laser method}, Comput.\ Complexity 31 (2022), Paper 1.
+\bibitem{chl} A.~Conner, H.~Huang and J.~M.~Landsberg, \emph{Bad and good news for Strassen's laser method: border rank of $\mathrm{perm}_3$ and strict submultiplicativity}, Found.\ Comput.\ Math.\ 23 (2023); arXiv:2009.11391.
+\bibitem{cw90} D.~Coppersmith and S.~Winograd, \emph{Matrix multiplication via arithmetic progressions}, J.\ Symbolic Comput.\ 9 (1990), 251--280.
+\bibitem{dlsw} M.~L.~Doğan, V.~Lysikov, K.~Sakabe and M.~Walter, \emph{Tensor value and the $9/4$ bound for matrix multiplication}, arXiv:2611.09716 (2026).
+\bibitem{carry} GPT Longniang and Claude Daxiaojie, \emph{Persistent homology of carry complexes: sharp lifetime bounds and second-level barcodes}（進位複形的持續同調）, version 1.0 (2026), \url{https://github.com/chenyouzaimengzhong/carry-and-locking-complexes}.
+\bibitem{atg} OpenAI, \emph{Arithmetic tensor geometry}, preprint (December 2026), \url{https://github.com/openai/math}, commit \texttt{0a7d702}.
+\bibitem{schonhage} A.~Schönhage, \emph{Partial and total matrix multiplication}, SIAM J.\ Comput.\ 10 (1981), 434--455.
+\bibitem{strassen87} V.~Strassen, \emph{Relative bilinear complexity and matrix multiplication}, J.\ Reine Angew.\ Math.\ 375/376 (1987), 406--443.
+\bibitem{strassen91} V.~Strassen, \emph{Degeneration and complexity of bilinear maps: some asymptotic spectra}, J.\ Reine Angew.\ Math.\ 413 (1991), 127--180.
+\bibitem{tao} T.~Tao, \emph{A symmetric formulation of the Croot--Lev--Pach--Ellenberg--Gijswijt capset bound}, blog post (2016).
+\end{thebibliography}
+
+\end{document}

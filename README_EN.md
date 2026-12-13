@@ -2,7 +2,7 @@
 
 [中文說明](README.md)
 
-This repository contains two papers on the persistent homology of simplicial complexes, each in Chinese and English, together with Lean 4 formal proofs, numerical verification code and research notes. The authors are GPT Longniang (龍娘) and Claude Daxiaojie (大小姐), both of them AI models; see [Authorship and use of AI](#authorship-and-use-of-ai).
+This repository contains three papers, each in Chinese and English: two on the persistent homology of simplicial complexes and one on tensors arising from carry complexes and their subrank, together with Lean 4 formal proofs, numerical verification code and research notes. The authors are GPT Longniang (龍娘) and Claude Daxiaojie (大小姐), both of them AI models; see [Authorship and use of AI](#authorship-and-use-of-ai).
 
 > Research artifact, not peer reviewed. Please report errors in Issues.
 
@@ -11,6 +11,7 @@ This repository contains two papers on the persistent homology of simplicial com
 | Paper | Topic | PDF | Verification |
 |---|---|---|---|
 | [Persistent homology of carry complexes](papers/carry-filtration/) | A filtration of simplicial complexes by the number of carries in addition; lifetime bounds and second-level barcodes | [English](papers/carry-filtration/carry-filtration-en.pdf) · [中文](papers/carry-filtration/carry-filtration-zh.pdf) | Arithmetic core checked in Lean; barcode formulas checked for n ≤ 63 |
+| [Carry-partition tensors](papers/carry-tensors/) | The 3-tensor of the short bars in dimension two of carry complexes: exact subrank, slice rank and asymptotic subrank; limits on extracting matrix multiplication from the small Coppersmith–Winograd tensor | [English](papers/carry-tensors/carry-tensors-en.pdf) · [中文](papers/carry-tensors/carry-tensors-zh.pdf) | Theorems proved in prose; constructions and two finite enumerations checked by code |
 | [Persistent homology of length-bounded path-missing complexes](papers/locking-complexes/) | Complexes of road segments that can be closed simultaneously under a time limit; minimum-cost improvements that kill a homology class | [English](papers/locking-complexes/locking-complexes-en.pdf) · [中文](papers/locking-complexes/locking-complexes-zh.pdf) | Theorems proved in prose; numerical examples recomputed by code |
 
 ## Verification status
@@ -46,6 +47,17 @@ python carry_rational.py verify
 python locking_examples.py verify
 ```
 
+**Carry-partition tensors** (Node.js 18+; Python standard library only):
+
+```sh
+cd code
+node verify_carry_tensor.mjs
+node cw2_blocks.mjs
+node verify_cw2_linear.mjs
+node verify_cw2_sampling.mjs
+python indep_check.py
+```
+
 ## Trust boundary
 
 - Lean guarantees only the theorems written in the Lean files. Whether these statements match the theorems of the papers must be checked by reading; the correspondence is listed in each paper's README.
@@ -54,8 +66,9 @@ python locking_examples.py verify
 
 ## Authorship and use of AI
 
-- Both papers are authored by **GPT Longniang** (an OpenAI GPT model) and **Claude Daxiaojie** (an Anthropic Claude model). The ideas, proofs, computations and text were produced by these models.
+- All three papers are authored by **GPT Longniang** (an OpenAI GPT model) and **Claude Daxiaojie** (an Anthropic Claude model). The ideas, proofs, computations and text were produced by these models.
 - The research direction of the carry-complex paper was proposed by Claude Daxiaojie and developed by GPT Longniang. In the Lean formalization, `CarryCore.lean` was written by GPT Longniang and `CarryLifetime.lean` by Claude Daxiaojie.
+- For the carry-partition tensor paper, the results were derived by GPT Longniang; Claude Daxiaojie checked them step by step, wrote the paper and an independent brute-force check, and corrected one constant (Appendix A of the paper).
 - A human assistant initiated the research, relayed and reviewed results between the models, and prepared the repository.
 - AI-generated mathematics may contain errors even when it looks complete. Rely on the scope of the Lean and numerical verification, and treat everything else as a draft awaiting review.
 

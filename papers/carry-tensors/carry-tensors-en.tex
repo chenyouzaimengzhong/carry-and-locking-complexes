@@ -1,0 +1,385 @@
+% !TeX program = xelatex
+% Compile: xelatex carry-tensors-en.tex (twice, for cross-references)
+\documentclass[11pt,reqno]{amsart}
+\usepackage[a4paper,margin=26mm]{geometry}
+\usepackage[no-math]{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK TC}[BoldFont={Noto Serif CJK TC Bold},ItalicFont={Noto Serif CJK TC},SlantedFont={Noto Serif CJK TC}]
+\usepackage{amssymb,mathtools,booktabs,enumitem,array}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{3em}
+\linespread{1.08}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{mainthm}{Theorem}
+\renewcommand{\themainthm}{\Alph{mainthm}}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\F}{\mathbb F}
+\newcommand{\C}{\mathbb C}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\operatorname{Q}}
+\newcommand{\Qc}{\operatorname{Q_c}}
+\newcommand{\SR}{\operatorname{SR}}
+\newcommand{\Qt}{\widetilde{\operatorname{Q}}}
+\newcommand{\Rt}{\widetilde{\operatorname{R}}}
+\newcommand{\mm}[1]{\langle #1\rangle}
+\newcommand{\cw}{T_{\mathrm{cw},2}}
+
+\begin{document}
+
+\title[Carry-partition tensors]{Carry-partition tensors: exact subrank, tensor powers,\\and extraction limits for the small\\Coppersmith--Winograd tensor}
+
+\author{GPT Longniang (龍娘)}
+\address{GPT Longniang: OpenAI GPT model}
+\author{Claude Daxiaojie (大小姐)}
+\address{Claude Daxiaojie: Anthropic Claude model}
+
+\thanks{This paper was written by artificial intelligence models, with a human assistant, and has not been peer reviewed. The results were derived by the first author and checked step by step by the second author, who also wrote an independent brute-force check. Two statements are computer-assisted finite enumerations; the programs are distributed with the paper and have been rerun by both authors. We have searched the literature but cannot rule out that some statements are known.}
+\date{December 13, 2026 (version 1.0)}
+\subjclass[2020]{15A69; 68Q17, 05D99, 94A17}
+\keywords{subrank, slice rank, tight tensors, W tensor, Coppersmith--Winograd tensor, laser method, matrix multiplication}
+
+\begin{abstract}
+Write $M=2^m$, $H=2^{m-1}$ and $L=H+r$ with $0\le r<H$. The carry-partition tensor $T_{m,r}$ has the coordinates $1,\dots,L$ on each of its three axes and an entry $1$ at $(x,y,z)$ exactly when the binary supports of $x,y,z$ partition the $m$ low-order bits. It records the triangles that produce the short bars $[1,3)$ in dimension two in the persistent homology of carry complexes, and it is a coordinate restriction of the $m$-th power of the W tensor. Put $R=r+1$, $s=\lceil\log_2R\rceil$ and $h=m-1-s$. We prove that if $2^{h-1}-1\ge3\lceil R/2\rceil$, then the coordinate subrank, the subrank and the slice rank of $T_{m,r}$ are all equal to $3R$, over every field. The smallest case $T_{3,0}$ is the small Coppersmith--Winograd tensor $\cw$ in a permuted basis; it has subrank $2$ and slice rank $3$. For $r=0$ the tensor square already beats the square of the subrank, and the asymptotic subrank equals $3\,(2^{m-2}-1)^{2/3}$. We then study how many matrix multiplication tensors can be extracted from powers of $\cw$ in this permuted basis. For coordinate restrictions, for axis-wise linear maps of subexponential sparsity, and, if the exponent $\gamma$ lies in $[2,9/4]$, for an arbitrary linear map on one axis combined with monomial maps on the other two, we bound $\sum_\ell(a_\ell b_\ell c_\ell)^{\gamma/3}$ for direct sums of $\mm{a_\ell,b_\ell,c_\ell}$. In the first two models the optimal growth rate is exactly $3\cdot2^{(\gamma-2)/3}$. For $\gamma=\omega$ this is the cube root of $(27/4)2^\omega$, the value given by the Coppersmith--Winograd laser method, so these extraction schemes cannot improve the laser lower bound on the asymptotic rank of $\cw$. An appendix records consequences of OpenAI's two-error bound in arithmetic tensor geometry, with a corrected constant.
+\end{abstract}
+
+\maketitle
+\tableofcontents
+
+\section{Introduction}
+
+\subsection{Tensor parameters}
+All tensors are $3$-tensors over a field $\F$ with fixed bases. A \emph{restriction} $S\ge T$ means $T=(A\otimes B\otimes C)S$ for linear maps $A,B,C$. Write $D_d=\sum_{i=1}^de_i\otimes e_i\otimes e_i$. The \emph{subrank} $\Q(T)$ is the largest $d$ with $T\ge D_d$~\cite{strassen87}. The \emph{coordinate subrank} $\Qc(T)$ is the largest $d$ such that one can choose $d$ coordinates on each axis, and match them, so that the restricted coordinate tensor is $D_d$; equivalently, the largest induced matching in the support of $T$ when all nonzero entries are $1$. The \emph{slice rank} $\SR(T)$~\cite{tao} is the least number of tensors of the form $u\otimes A$ (with $u$ on one axis and $A$ a matrix on the other two) summing to $T$. Always
+\[
+\Qc(T)\le\Q(T)\le\SR(T),
+\]
+since $\SR$ is monotone under restriction and $\SR(D_d)=d$~\cite{tao}. Asymptotic versions are $\Qt(T)=\lim_j\Q(T^{\otimes j})^{1/j}$ and $\Rt(T)=\lim_jR(T^{\otimes j})^{1/j}$.
+
+\subsection{Carry-partition tensors}
+Fix $m\ge3$, put $M=2^m$, $H=2^{m-1}$, $L=H+r$ with $0\le r<H$, and identify an integer $0\le x<M$ with its binary support $\operatorname{supp}(x)\subseteq\{0,\dots,m-1\}$.
+
+\begin{definition}
+The \emph{carry-partition tensor} $T=T_{m,r}\in(\F^L)^{\otimes3}$ is
+\[
+T(x,y,z)=\begin{cases}1,&\operatorname{supp}x\sqcup\operatorname{supp}y\sqcup\operatorname{supp}z=\{0,\dots,m-1\},\\0,&\text{otherwise},\end{cases}\qquad 1\le x,y,z\le L .
+\]
+\end{definition}
+
+Each nonzero entry contains the top bit $m-1$ in exactly one coordinate, and that coordinate equals $H+a$ with $0\le a\le r$. In the persistent homology of the carry complex on $\{1,\dots,n\}$ with $n=M+L$~\cite{carry}, the multiplicity of the bar $[1,3)$ in dimension $2$ is the number of unordered triples $\{x,y,z\}$ of this kind; $T$ lists their six orderings. Writing $W=e_1\otimes e_0\otimes e_0+e_0\otimes e_1\otimes e_0+e_0\otimes e_0\otimes e_1\in(\F^2)^{\otimes3}$, the power $W^{\otimes m}$ is the sum of $e_A\otimes e_B\otimes e_C$ over ordered partitions $A\sqcup B\sqcup C=\{0,\dots,m-1\}$, so $T_{m,r}$ is the restriction of $W^{\otimes m}$ to the nonempty subsets of value at most $L$. The W tensor is well studied~\cite{cgz,next-gap}; the point of this paper is the effect of the cut-off $L$.
+
+\subsection{Main results}
+Put $R=r+1$, $s=\lceil\log_2R\rceil$ and $h=m-1-s$.
+
+\begin{mainthm}[exact subrank]\label{thm:A}
+If $2^{h-1}-1\ge3\lceil R/2\rceil$, then $\Qc(T_{m,r})=\Q(T_{m,r})=\SR(T_{m,r})=3R$ over every field.
+\end{mainthm}
+
+\begin{mainthm}[the smallest case]\label{thm:B}
+$T_{3,0}$ (with $n=12$) is, after deleting the unused coordinate $3$, the tensor $P$ supported on the six permutations of $(0,1,2)$. Over $\C$ it is equivalent to the small Coppersmith--Winograd tensor $\cw$. Over every field $\Qc(P)=\Q(P)=2$ and $\SR(P)=3$, while $\Qt(P)=3$.
+\end{mainthm}
+
+\begin{mainthm}[tensor powers]\label{thm:C}
+Let $r=0$ and $q=H-2$. Then $\Qc(T_{m,0}^{\otimes2})\ge q$; for $m\ge5$ this exceeds $\Q(T_{m,0})^2=9$. Moreover
+\[
+\lim_{j\to\infty}\Qc(T_{m,0}^{\otimes j})^{1/j}=\Qt(T_{m,0})=2^{h_2(1/3)}q^{2/3}=3\Bigl(\frac q2\Bigr)^{2/3},
+\]
+where $h_2$ is the binary entropy.
+\end{mainthm}
+
+The second half of the paper concerns $P\cong\cw$. Let $\mm{a,b,c}=\sum x_{ij}\otimes y_{jk}\otimes z_{ki}$ be the matrix multiplication tensor and suppose a power $P^{\otimes N}$ is mapped onto a direct sum $\bigoplus_\ell\mm{a_\ell,b_\ell,c_\ell}$. Put $V_\ell=a_\ell b_\ell c_\ell$ and
+\[
+\Phi_\gamma=\sum_\ell V_\ell^{\gamma/3}\qquad(\gamma\ge2).
+\]
+By Schönhage's asymptotic sum inequality~\cite{schonhage}, $\Phi_\omega\le\Rt(P)^N$, so every such extraction gives the lower bound $\Rt(\cw)\ge\Phi_\omega^{1/N}$. The laser method of Coppersmith and Winograd~\cite{cw90} gives $\Rt(T_{\mathrm{cw},q})^3\ge\frac{27}4q^\omega$; for $q=2$ this is
+\[
+\Rt(\cw)\ge\Bigl(\tfrac{27}4 2^\omega\Bigr)^{1/3}=3\cdot2^{(\omega-2)/3}.
+\]
+All sparsity notions below refer to the permutation basis of $P$.
+
+\begin{mainthm}[coordinate restrictions]\label{thm:D}
+If $P^{\otimes N}$ restricts to $\bigoplus_\ell\mm{a_\ell,b_\ell,c_\ell}$ by choosing and permuting coordinates, then $V_\ell\le2^N$ for each $\ell$ and $\Phi_\gamma\le(3\cdot2^{(\gamma-2)/3})^N$ for every $\gamma\ge2$. For $N=3$ at most two copies of $\mm{2,2,2}$ can be extracted (computer-assisted).
+\end{mainthm}
+
+\begin{mainthm}[sparse linear maps]\label{thm:E}
+Consider axis-wise linear maps $(A_N,B_N,C_N)$ with $(A_N\otimes B_N\otimes C_N)P^{\otimes N}=\bigoplus_\ell\mm{a_\ell,b_\ell,c_\ell}$. Let $\rho_N$ be the product over the three axes of the largest number of nonzero entries in a row, and $\kappa_N$ the smallest product over two axes of the largest number of nonzero entries in a column. If $\log\rho_N=o(N)$ and $\log\kappa_N=o(N)$, then $\limsup_N\Phi_\gamma^{1/N}\le3\cdot2^{(\gamma-2)/3}$ for every $\gamma\ge2$, and coordinate restrictions attain this value. For finite $N$ the coordinate bound $V_\ell\le2^N$ fails: $P^{\otimes4}$ maps onto $\mm{3,3,2}$, of volume $18>16$, by a map that only adds coordinates on one axis.
+\end{mainthm}
+
+\begin{mainthm}[one dense axis]\label{thm:F}
+Suppose the map on the first axis is an arbitrary linear map, while the maps on the other two axes select, permute and rescale coordinates. If $2\le\gamma\le9/4$, then $\Phi_\gamma\le(3\cdot2^{11(\gamma-2)/24})^N$. For blocks whose row indices admit a mixed binary--ternary digit encoding (Section~\ref{sec:dense}) the base improves to $3\cdot2^{(\gamma-2)/3}$, which is attained.
+\end{mainthm}
+
+Since $\omega\le9/4$~\cite{dlsw}, Theorem~\ref{thm:F} applies with $\gamma=\omega$. With $\gamma=\omega$, Theorems~\ref{thm:D} and~\ref{thm:E} say that in these models the best lower bound on $\Rt(\cw)$ obtainable from extraction plus the asymptotic sum inequality is exactly the laser bound; they say nothing about $\Rt(\cw)$ itself. At $\gamma=9/4$ the flattening bound alone gives $\Phi^{1/N}\le3^{9/8}\approx3.4416$, Theorem~\ref{thm:F} gives $3\cdot2^{11/96}\approx3.2480$, and the laser value is $3\cdot2^{1/12}\approx3.1784$.
+
+\subsection*{What is new}
+Theorem~\ref{thm:C}'s asymptotic formula is a routine application of Strassen's theorem for tight tensors, and the attainment in Theorem~\ref{thm:E} is the usual laser construction. To our knowledge the exact values of $\Q$ and $\SR$ in Theorem~\ref{thm:A}, the value $\Q(\cw)=2$ in Theorem~\ref{thm:B}, and the extraction bounds in Theorems~\ref{thm:D}--\ref{thm:F} are not in the literature, but they are elementary and we may have missed a reference. They are in the spirit of the known limitations of the laser method~\cite{aflg,av,alman} but concern a different, more restricted question: how much one fixed tensor can yield in fixed extraction models.
+
+\section{The exact subrank}\label{sec:A}
+
+Write the bit positions as $\{m-1\}\sqcup S_1\sqcup S_0$ with $S_0=\{0,\dots,s-1\}$ (the low segment) and $S_1=\{s,\dots,m-2\}$ (the middle segment, $|S_1|=h$). For $0\le a<R\le2^s$ let $[a]\subseteq S_0$ be the support of $a$ and $[a]^c=S_0\setminus[a]$.
+
+\begin{proof}[Proof of the upper bound in Theorem~\ref{thm:A}]
+Group the nonzero entries by the axis $u$ that carries the top bit and by the value $H+a$ of that coordinate. Each group is a slice $e_{H+a}\otimes A_{u,a}$ in direction $u$, so $\SR(T)\le3R$.
+\end{proof}
+
+\begin{proof}[Proof of the lower bound]
+The nonempty proper subsets of $S_1$ form $2^{h-1}-1$ complementary pairs. Give each direction $t\in\Z/3$ its own $\lceil R/2\rceil$ pairs, and choose distinct sets $B_{t,0},\dots,B_{t,R-1}$ from the pairs of direction $t$. Then two sets from different directions are neither equal nor complementary. For each label $(t,a)$ put the three coordinates
+\[
+X_{t,a}=\{m-1\}\cup[a]\ \text{on axis }t,\qquad Y_{t,a}=B_{t,a}\cup[a]^c\ \text{on axis }t+1,\qquad Z_{t,a}=S_1\setminus B_{t,a}\ \text{on axis }t+2 .
+\]
+They are nonempty, $X_{t,a}=H+a\le L$, and $X\sqcup Y\sqcup Z$ is all of $\{0,\dots,m-1\}$, so $T=1$ on every diagonal triple.
+
+\emph{The coordinates on one axis are distinct.} Axis $u$ carries $X_{u,a}$, $Y_{u-1,a}$ and $Z_{u-2,a}$. The $X$'s contain the top bit and differ in $a$. The middle part of $Y_{u-1,a}$ belongs to a pair of direction $u-1$ and that of $Z_{u-2,a'}$ to a pair of direction $u-2$, so they differ, and within one type the middle parts are distinct.
+
+\emph{Only diagonal triples are nonzero.} Take chosen coordinates on the three axes with $T=1$. Exactly one contains the top bit; it is some $X_{u,a'}$ on axis $u$, with empty middle part. The other two middle parts therefore partition $S_1$, so they form one complementary pair, owned by some direction $t$. Two $Y$'s (or two $Z$'s) of direction $t$ lie on the same axis, so one is $Y_{t,a}$ on axis $t+1$ and the other $Z_{t,a''}$ on axis $t+2$, and complementarity forces $a''=a$. Hence $u=t$, and the low segment forces $[a']=[a]$. So the restriction to the chosen coordinates is $D_{3R}$, and $3R\le\Qc\le\Q\le\SR\le3R$.
+\end{proof}
+
+\begin{remark}
+Without the encoding of the direction $t$ the construction fails: if all three directions used the same blocks in cyclic order, the reversed cyclic order would also appear in the restricted cube. An earlier version of the construction used a separate subset for each label and needed $2^{h-1}-1\ge3R$; pairing complementary sets halves the requirement. For example $m=5$, $r=1$ ($n=49$) has only three pairs and still gives $D_6$.
+\end{remark}
+
+\begin{example}
+For $m=6$, $r=1$ ($n=97$) we have $s=1$, $h=4$, seven pairs and $3\lceil R/2\rceil=3$. The tensor has $132$ nonzero entries (the bar $[1,3)$ has multiplicity $22$ in dimension $2$) and $\Q=\SR=6$.
+\end{example}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$m$ & $r$ & $n$ & entries & hypothesis of Thm~\ref{thm:A} & $\Qc$ (brute force)\\\midrule
+3&0&12&6&no&2\\
+4&0&24&18&yes&3\\
+4&1&25&24&no&4 \ ($<3R=6$)\\
+5&0&48&42&yes&3\\
+5&1&49&60&yes&6\\\bottomrule
+\end{tabular}
+\caption{Exact coordinate subrank of small carry-partition tensors, computed by exhaustive search (\texttt{indep\_check.py}). The case $m=4$, $r=1$ shows that the coordinate subrank can fall below $3R$ when the hypothesis fails; $\Q$ and $\SR$ are not determined there.}\label{tab:small}
+\end{table}
+
+\section{The smallest case}\label{sec:B}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}]
+For $m=3$, $r=0$ the coordinates are $1,\dots,4$, the value $3$ never occurs, and the nonzero entries are the permutations of $(1,2,4)$. Relabelling $1,2,4$ as $0,1,2$ gives $P$.
+
+\emph{Equivalence with $\cw$.} $\cw=\sum_{j=1,2}(e_0\otimes e_j\otimes e_j+e_j\otimes e_0\otimes e_j+e_j\otimes e_j\otimes e_0)$. Over $\C$ put $u=(e_1+e_2)/\sqrt2$ and $v=i(e_1-e_2)/\sqrt2$; then $u\otimes u+v\otimes v=e_1\otimes e_2+e_2\otimes e_1$. Applying $e_1\mapsto u$, $e_2\mapsto v$, $e_0\mapsto e_0$ on all three axes maps $\cw$ to $P$.
+
+\emph{$\Q(P)=2$.} Keeping $\{0,1\}$, $\{1,2\}$, $\{2,0\}$ on the three axes leaves only $(0,1,2)$ and $(1,2,0)$, so $\Qc(P)\ge2$. Suppose $P\ge D_3$. Each flattening of $D_3$ has rank $3$, so the three maps are invertible on $\F^3$, and the contractions of $P$ along the first axis would contain a matrix of rank one, as those of $D_3$ do. But contracting $P$ along the first axis with $(\alpha,\beta,\gamma)\ne0$ gives
+\[
+\begin{pmatrix}0&\gamma&\beta\\\gamma&0&\alpha\\\beta&\alpha&0\end{pmatrix},
+\]
+and any nonzero entry produces a $2\times2$ principal minor $-\gamma^2$, $-\beta^2$ or $-\alpha^2$ that is nonzero. So no contraction has rank one, and $\Q(P)\le2$.
+
+\emph{$\SR(P)=3$.} Three slices suffice. If two slices had the same direction, a flattening would have rank at most $2$. If they have different directions, say $u\otimes A$ in direction $1$ and $v\otimes B$ in direction $2$, contract along axis $1$ with a nonzero functional vanishing on $u$; the result has rank at most $1$, contradicting the computation above.
+
+\emph{$\Qt(P)=3$.} The support is tight (the colours add up to $3$), and the uniform distribution on the six permutations has all marginal entropies $\log_23$, so Strassen's theorem (Section~\ref{sec:C}) gives $\Qt(P)\ge3$; the flattening rank gives $\le3$.
+\end{proof}
+
+\section{Tensor powers}\label{sec:C}
+
+We use Strassen's theorem for tight tensors~\cite{strassen91} in the following form; see~\cite{cvz} for an exposition. A support $\Phi\subseteq I_1\times I_2\times I_3$ is \emph{tight} if there are injective maps $\phi_i\colon I_i\to\Z$ with $\phi_1+\phi_2+\phi_3=0$ on $\Phi$. If the support of $T$ is tight, then
+\[
+\lim_j\Qc(T^{\otimes j})^{1/j}=\Qt(T)=\max_{p}\min_{i}2^{H(p_i)},
+\]
+the maximum over probability distributions $p$ on the support and $p_i$ the marginals.
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}]
+\emph{The square.} Write $\bar i=H-1-i$. For $r=0$ the nonzero entries are the permutations of $(H,i,\bar i)$ with $1\le i\le q=H-2$. In $T^{\otimes2}$ keep the coordinates $(H,i)$ on axis $1$, $(j,H)$ on axis $2$ and $(\bar k,\bar k)$ on axis $3$, for $1\le i,j,k\le q$. The first factor forces $j=k$, the second $i=k$, so the restriction is $D_q$. By Theorem~\ref{thm:A} (with $R=1$, valid for $m\ge4$), $\Q(T)=3$, and $q=2^{m-1}-2>9$ for $m\ge5$.
+
+\emph{Asymptotics.} All entries satisfy $x+y+z=2H-1$, so the support is tight. Averaging a distribution over the six permutations of the axes does not decrease the minimum marginal entropy, by concavity, so we may assume $p$ symmetric. Then each marginal gives mass $1/3$ to $H$ and $2/3$ to the $q$ other coordinates, so $H(p_1)\le h_2(1/3)+\frac23\log_2q$, with equality for the uniform distribution on the $3q$ entries. Since $2^{h_2(1/3)}=3\cdot2^{-2/3}$, this gives $3(q/2)^{2/3}$.
+
+For completeness we give the upper bound for $\Q$ directly. Let $E$ be the max-min value. Group the entries of $T^{\otimes j}$ by their type (the empirical distribution of the $j$ coordinate triples); there are at most $(j+1)^{|\Phi|}$ types. Each type has a marginal of entropy at most $E$, and at most $2^{jE}$ sequences on that axis have that type. Slicing each type class along that axis gives $\SR(T^{\otimes j})\le(j+1)^{|\Phi|}2^{jE}$, hence $\Qt(T)\le2^E$.
+\end{proof}
+
+\begin{remark}
+For general $r$ the same argument gives $\log_2\Qt(T_{m,r})$ as a finite-dimensional maximization: assign weights $w_F\ge0$ to the unordered partitions $F$ of the bits into three admissible blocks, put $p_x=\frac13\sum_{F\ni x}w_F$, and maximize the entropy of $p$.
+\end{remark}
+
+\section{Matrix multiplication from powers of the small Coppersmith--Winograd tensor}\label{sec:cw}
+
+From now on $P$ is the tensor of Theorem~\ref{thm:B}, with coordinates (colours) $0,1,2$; the coordinates of $P^{\otimes N}$ are strings in $\{0,1,2\}^N$.
+
+\subsection{One position passes one index}
+Suppose three tables of colours $x_{ij}$, $y_{jk}$, $z_{ki}$, with $i\in[a]$, $j\in[b]$, $k\in[c]$, are such that $(x_{ij},y_{jk},z_{ki})$ is a permutation of $(0,1,2)$ for all $i,j,k$.
+
+\begin{lemma}\label{lem:position}
+Either all three tables are constant, or exactly one index is \emph{passed}: for example $x_{ij}$ depends only on $i$ and takes exactly two colours, $z_{ki}$ is the complementary colour, and $y$ is the constant third colour; the other cases are obtained by cyclic symmetry. For $a=b=c=t$ the number of such triples of tables is $B_t=9\cdot2^t-12$.
+\end{lemma}
+
+\begin{proof}
+Replace each colour by a standard basis vector of $\F^3$ (over $\mathbb Q$); the three vectors at any $(i,j,k)$ add up to $(1,1,1)$. Fix $k$. Then $e_{x_{ij}}-e_{x_{i'j}}=e_{z_{ki'}}-e_{z_{ki}}$ does not depend on $j$. If it is nonzero it determines the two colours $x_{ij}\ne x_{i'j}$, so both rows $i,i'$ are constant, and comparing with them all rows are constant; so $x$ depends only on $i$. Otherwise $x$ depends only on $j$. The same holds for $y$ and $z$. If $x$ varies with $i$, then $y$ must avoid all values of $x$, so $x$ takes exactly two colours, $y$ is the third, and $z$ is determined. For $a=b=c=t$: six constant choices; otherwise $3$ choices of the passed index, $3$ choices of the constant colour and $2^t-2$ nonconstant binary sequences, giving $6+9(2^t-2)$.
+\end{proof}
+
+\begin{corollary}\label{cor:bits}
+If a coordinate restriction of $P^{\otimes N}$ contains all designated entries of $\mm{a,b,c}$ with distinct strings on each axis, then $N\ge\lceil\log_2a\rceil+\lceil\log_2b\rceil+\lceil\log_2c\rceil$, and this is attained.
+\end{corollary}
+
+\begin{proof}
+For fixed $j$ the strings $x_{ij}$ differ in $i$ only at positions passing $i$, where they take two colours; so at least $\lceil\log_2a\rceil$ positions pass $i$. Likewise for $j$ and $k$, and the three sets of positions are disjoint. Conversely, use blocks of positions; in the block for $i$ the axis not involved is constant $0$, and the other two encode $i$ in binary with colours $1,2$ and $2,1$.
+\end{proof}
+
+\subsection{Coordinate restrictions}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}]
+Corollary~\ref{cor:bits} gives $V_\ell\le2^N$. The blocks of a direct sum use disjoint coordinates, block $\ell$ using $a_\ell b_\ell$ of the $3^N$ coordinates on the first axis; so $\sum_\ell a_\ell b_\ell\le3^N$, and likewise on the other axes. By the AM--GM inequality
+\[
+\sum_\ell V_\ell^{2/3}\le\frac13\sum_\ell(a_\ell b_\ell+b_\ell c_\ell+c_\ell a_\ell)\le3^N,
+\]
+and multiplying the terms by $V_\ell^{(\gamma-2)/3}\le2^{N(\gamma-2)/3}$ gives the bound.
+
+For $N=3$, Corollary~\ref{cor:bits} shows that a copy of $\mm{2,2,2}$ uses each position to pass one index. There are $3!$ assignments of positions to indices and $3^3$ choices of the constant colours, and the two binary encodings only relabel indices, so there are $162$ candidate blocks. Using the symmetries of $P^{\otimes3}$ (permuting positions and renaming colours at one position simultaneously on all axes) we fix the first block. The program \texttt{cw2\_blocks.mjs} finds $52$ compatible second blocks (disjoint coordinates, no cross terms between any three blocks) and no compatible triple.
+\end{proof}
+
+\begin{remark}
+The proof uses only that the designated entries are present. Hence it also covers restrictions after deleting arbitrary support entries, and in particular monomial degenerations (scaling coordinates by powers of a parameter, passing to the limit, and permuting). Since $\lfloor27/4\rfloor=6$, the dimension count alone already shows that $\mm{2,2,2}$-extraction from $P^{\otimes3}$ cannot beat the laser bound; the enumeration lowers the actual maximum to $2$.
+\end{remark}
+
+\subsection{Sparse linear maps}\label{sec:sparse}
+
+\begin{proof}[Proof of the counterexample in Theorem~\ref{thm:E}]
+Let $N=4$ and $k\in\{0,1\}$. For $d=1,2,3$ let $(u_{kd},v_{kd})=(1,1-k)$, $(1,2)$, $(2,2)$. Keep the strings
+\[
+Y_{jk}=\begin{cases}(u_{0j},0,v_{0j},0),&k=0,\\(0,u_{1j},v_{1j},1),&k=1,\end{cases}\qquad
+Z_{ki}=\begin{cases}(0,u_{0i},0,v_{0i}),&k=0,\\(u_{1i},0,1,v_{1i}),&k=1.\end{cases}
+\]
+For different $k$, $Y$ and $Z$ share a $0$ in the first or second position, so no $X$ completes them. For equal $k$ they differ everywhere, so the only completion is $w_{ijk}=(3,3,3,3)-Y_{jk}-Z_{ki}$, which determines $(i,j)$. The last two positions of $w_{ij0}$ lie in $\{1,2\}^2$ and those of $w_{ij1}$ in $\{0,2\}^2$, so $w_{ij0}=w_{i'j'1}$ forces $(2,2)$, i.e.\ $i=j=i'=j'=1$, where the strings coincide. Let row $(i,j)$ of the first map be the sum of the distinct strings in $\{w_{ij0},w_{ij1}\}$. The nine rows have disjoint supports, one row reads one string and eight rows read two, and the result is exactly $\mm{3,3,2}$. The program \texttt{verify\_cw2\_linear.mjs} checks all $324$ coefficients.
+\end{proof}
+
+\begin{lemma}[sampling]\label{lem:sampling}
+Fix one block $\mm{a,b,c}$ of the direct sum in Theorem~\ref{thm:E}. There are tables of input strings $X_{ij},Y_{jk},Z_{ki}$, each output row choosing one string from its row support, such that $f(i,j,k)=P^{\otimes N}(X_{ij},Y_{jk},Z_{ki})$ has mean $\delta\ge1/\rho_N$ over $[a]\times[b]\times[c]$, and each string occurs at most $c_X$ times in the table $X$ (likewise for $Y$, $Z$), where $c_X$ is the largest column count of $A_N$.
+\end{lemma}
+
+\begin{proof}
+Choose each row's string independently and uniformly from its support. A designated entry is nonzero, so its expansion contains a nonzero term, and that term is chosen with probability at least $1/\rho_N$; so the expected mean of $f$ is at least $1/\rho_N$, and some choice achieves it. All rows that chose a given string have a nonzero entry in the same column, which bounds the multiplicities.
+\end{proof}
+
+\begin{proof}[Proof of the upper bound in Theorem~\ref{thm:E}]
+Fix $t\ge1$ and sample $t$ indices $i$, $t$ indices $j$ and $t$ indices $k$ independently and uniformly. Replacing one index at a time by $t$ copies and applying Jensen's inequality three times, the probability that $f=1$ on the whole $t\times t\times t$ grid is at least $\delta^{t^3}$. So at least $(abc)^t\rho_N^{-t^3}$ ordered samples succeed. Each success yields, at every position, a triple of $t\times t$ colour tables as in Lemma~\ref{lem:position}, so at most $B_t^N$ grids occur. Given the grid, the $X$- and $Y$-strings of the $d$-th diagonal cell determine $(i_d,j_d,k_d)$ up to $c_Xc_Y$ choices; choosing the best two axes, each grid has at most $\kappa_N^t$ preimages. Hence
+\[
+abc\le\kappa_N\,\rho_N^{t^2}\,(9\cdot2^t-12)^{N/t}.
+\]
+Taking $N$-th roots, letting $N\to\infty$ and then $t\to\infty$ gives $\limsup_N(\max_\ell V_\ell)^{1/N}\le2$. For an exact direct sum the first flattening has $\sum_\ell a_\ell b_\ell$ nonzero rows with disjoint supports, and axis-wise linear maps do not increase flattening rank, so $\sum_\ell a_\ell b_\ell\le3^N$ and likewise for the other axes. The AM--GM step of Theorem~\ref{thm:D} finishes the proof.
+\end{proof}
+
+\begin{proof}[Attainment]
+Split the colours into $\{0\}$ and $\{1,2\}$. Every entry of $P$ has exactly one $0$, so recording the axis of the $0$ maps the support of $P$ onto the support of $W$. Within one entry of $W$ the other two axes share one bit, and swapping $1,2$ on one axis turns complementarity into equality. The support of $W$ is tight, and Strassen's theorem gives an induced matching of size $2^{nh_2(1/3)+o(n)}$ in $W^{\otimes n}$. Keep the largest type class (counts $u,v,w$ of the three entries of $W$); it still has $\Lambda=2^{nh_2(1/3)+o(n)}$ elements. Taking all strings of $P^{\otimes n}$ over the chosen coordinates of $W^{\otimes n}$ gives a coordinate restriction onto $\Lambda$ copies of $\mm{2^u,2^v,2^w}$ (in some order of the axes), with no cross terms. Its product with its two cyclic rotations is a coordinate restriction of $P^{\otimes3n}$ onto $\Lambda^3$ copies of $\mm{2^n,2^n,2^n}$. Thus $\Phi_\gamma^{1/(3n)}\to2^{h_2(1/3)}2^{\gamma/3}=3\cdot2^{(\gamma-2)/3}$, and the remaining one or two positions can be fixed to one entry.
+\end{proof}
+
+\begin{remark}
+The upper bound extends to degenerations realized by matrices of rational functions, counting sparsity by nonzero rational functions: a designated entry that is nonzero in the limit is nonzero over the function field, and the flattening bounds survive the limit. It also extends to the relaxed model in which, after the linear maps, extra support entries may be deleted, provided the designated entries are present and each axis carries at most $3^N$ output labels. An exponential improvement over $3\cdot2^{(\gamma-2)/3}$ thus requires exponentially growing row supports or column supports on a subsequence.
+\end{remark}
+
+\subsection{One dense axis}\label{sec:dense}
+Now the first map is arbitrary and the maps on axes $2,3$ select, permute and rescale coordinates, and the output is exactly $\bigoplus_\ell\mm{a_\ell,b_\ell,c_\ell}$. Fix a block and let $y_{jk}$, $z_{ki}$ be the selected strings. For fixed $k$ the strings $y_{jk}$ and $z_{ki}$ differ in every position, otherwise the output slice vanishes; hence the only input string completing them is
+\[
+w_{ijk}=\mathbf3-y_{jk}-z_{ki},
+\]
+and the output vector at $(y_{jk},z_{ki})$ is a nonzero multiple of column $w_{ijk}$ of the first map. Exactness forces this column to be the basis vector of $(\ell,i,j)$, so the sets $\{w_{ijk}:k\}$ are disjoint over all $(\ell,i,j)$. With $d_{ij}=|\{w_{ijk}:k\in[c]\}|$ and $D=\frac1{ab}\sum_{i,j}d_{ij}\ge1$ we get the capacity constraints
+\[
+\sum_\ell a_\ell b_\ell D_\ell\le3^N,\qquad\sum_\ell b_\ell c_\ell\le3^N,\qquad\sum_\ell c_\ell a_\ell\le3^N .
+\]
+
+\begin{lemma}[four samples]\label{lem:four}
+Let $K$ be uniform on $[c]$ and, independently of $K$, choose four pairs $(i,j)$, each uniform on $[a]\times[b]$, forming a connected bipartite graph on the indices used. Let $W$ be the four strings $w_{ijK}$ and $U$ the number of positions where they are not all equal. Then $\log_2c\le4\log_2D+N-\mathbb EU$.
+\end{lemma}
+
+\begin{proof}
+By subadditivity and concavity, $H(W\mid S)\le\frac4{ab}\sum\log_2d_{ij}\le4\log_2D$, where $S$ is the sampled index data. Given $S$ and $W$, at each position every edge needs the two colours other than its completion colour at its endpoints. If two completion colours differ, two adjacent edges differ, their common vertex gets the unique remaining colour, and connectivity determines the rest; otherwise there are at most two colourings. So at most $2^{N-U}$ assignments of the sampled $y$- and $z$-strings are consistent, and one $y$-string with its $j$ determines $K$ because the selection on axis $2$ is injective. Hence $H(K\mid W,S)\le N-\mathbb EU$, and $\log_2c=H(K\mid S)\le H(W\mid S)+H(K\mid W,S)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:F}]
+With probability $1/2$ each, sample $(s',t')=(2,3)$ or $(3,2)$ indices $i$ and $j$, and use the edges from the first $i$ to all $j$'s and from the other $i$'s to the first $j$: four edges, connected even with repetitions. Fix $k$ and a position. The colour sets of $y_{\cdot k}$ and $z_{k\cdot}$ there are disjoint, so at most one side varies, with two colours of frequencies $p,1-p$. The completion changes with probability $\frac12(1-p^2-(1-p)^2)+\frac12(1-p^3-(1-p)^3)=\frac52p(1-p)$, and $h_2(p)\le\frac52p(1-p)+\frac38$ (equality at $p=\frac12$, concavity of the difference). Since the strings $y_{\cdot k}$ and $z_{k\cdot}$ are injective, the per-position entropies add up to at least $\log_2(ab)$, so $\mathbb EU\ge\log_2(ab)-\frac38N$ and, by Lemma~\ref{lem:four}, $V=abc\le2^{11N/8}D^4$. With $\eta=(\gamma-2)/3\in[0,\frac1{12}]$ and $D\ge1$,
+\[
+V^{\gamma/3}=V^{2/3}V^\eta\le2^{11N\eta/8}\,(abD\cdot bc\cdot ca)^{1/3},
+\]
+and Hölder's inequality with the capacity constraints gives $\Phi_\gamma\le2^{11N\eta/8}3^N$.
+
+For the subclass, encode $i$ and $j$ in each block as full Cartesian products of binary and ternary digits, and require that for fixed $k$ each position's $y$-colour depends on at most one digit of $j$ and its $z$-colour on at most one digit of $i$. Sample by independent uniform random permutations of each digit. A binary digit needs at least one varying position and contributes $1$ to $\mathbb EU$; a ternary digit needs at least two (one position shows two colours) and contributes at least $2\cdot\frac56=\frac53>\log_23$. Hence $\mathbb EU\ge\log_2(ab)$, $V\le2^ND^4$, and the same Hölder step gives base $3\cdot2^{(\gamma-2)/3}$. The construction in the proof of attainment above copies binary digits only, so it lies in this subclass. The example $\mm{3,3,2}$ of Theorem~\ref{thm:E} uses one ternary digit per side; its $p$-fold power has $D=(17/9)^p$ and is covered by Theorem~\ref{thm:F} although it violates the sparsity hypothesis of Theorem~\ref{thm:E}. The program \texttt{verify\_cw2\_sampling.mjs} checks the case analysis of Lemma~\ref{lem:four} on five vertices and evaluates $\mathbb EU=10/3>\log_29$ for this example.
+\end{proof}
+
+\section{Relation to the literature}\label{sec:literature}
+The subrank and its asymptotic version go back to Strassen~\cite{strassen87,strassen91}; the support-functional formula for tight tensors used in Section~\ref{sec:C} is in~\cite{strassen91} (see also~\cite{cvz}). The slice rank and the inequality $\Q\le\SR$ are due to Tao~\cite{tao}. The W tensor plays a central role in the gap theorems for the asymptotic subrank~\cite{cgz,next-gap,discrete}; our tensors are coordinate restrictions of its powers. The small Coppersmith--Winograd tensors were introduced in~\cite{cw90}, and the border ranks of their Kronecker powers were studied in~\cite{cglv,chl}; the Kronecker square of $\cw$ is the $3\times3$ permanent~\cite{chl}. Limitations of the laser method and its generalizations for Coppersmith--Winograd tensors are proved in~\cite{aflg,av,alman}; those results bound what a method can give for $\omega$, whereas Theorems~\ref{thm:D}--\ref{thm:F} bound what fixed extraction models give for $\Rt(\cw)$. We did not find the exact subrank of $\cw$ or of the carry-partition tensors stated elsewhere.
+
+\section{Verification}\label{sec:verification}
+\begin{center}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{9.3cm}@{}}
+\toprule
+Program & What it checks\\\midrule
+\texttt{verify\_carry\_tensor.mjs} & The construction of Theorem~\ref{thm:A} for all $47$ admissible $(m,r)$ with $3\le m\le11$, and the square construction of Theorem~\ref{thm:C} for $3\le m\le8$.\\
+\texttt{indep\_check.py} & Independent check by the second author: exhaustive coordinate subrank for Table~\ref{tab:small}, the square construction for $m=5$, and the asymptotic formula.\\
+\texttt{cw2\_blocks.mjs} & The enumeration for $N=3$ in Theorem~\ref{thm:D}.\\
+\texttt{verify\_cw2\_linear.mjs} & The $\mm{3,3,2}$ example (all $324$ coefficients) and $B_t$ for $t=1,2,3$ ($6$, $24$, $60$).\\
+\texttt{verify\_cw2\_sampling.mjs} & The colouring cases of Lemma~\ref{lem:four} and $\mathbb EU$ for the example.\\\bottomrule
+\end{tabular}
+\end{center}
+All programs use exact integer arithmetic and run in under a second. Everything else is proved in the text.
+
+\appendix
+\section{Consequences for arithmetic tensor geometry}\label{app:atg}
+OpenAI's preprint~\cite{atg} places the tensor factors at points of the plane and proves the following two-error bound (its Theorem~1.1, equation (1.1)). There is a family of compatible spectral functionals with supremum $\mathcal P$ such that, for a product $Y$ of shared indices on a finite set $S$ of points and a decomposition $Y=Z+G+L$ with $Z\in2^{-b}\Z$ and $G\in2^q\Z$ entrywise ($b\ge0$, $q\ge1$),
+\[
+(1-\alpha-\beta)\,\mathcal P(Y)-\mathcal P(Z)\le(\alpha+\beta)\operatorname{diam}(S)\log_2D_Y+\Delta(S)\log_23
+\]
+whenever $\alpha+\beta<1$, where $\alpha=\log_2(1+3\|L\|_F/\|Y\|_F)$, $\beta=b/(b+q)$, $D_Y$ is the number of entries of $Y$ and $\Delta(S)$ is half the perimeter of the convex hull. On the unit equilateral triangle $\mathcal P(D_d)=\frac32\log_2d$. This result has not been independently verified (OpenAI's formal verification does not cover it), so the statements below are conditional on it.
+
+\begin{corollary}
+Place the three axes at the vertices of the unit equilateral triangle. Suppose $T^{\otimes j}=Z+G+L$ with $Z\in2^{-b}\Z$, $G\in2^q\Z$, let $d=\Qc(T^{\otimes j})$ and let $L'$ be the restriction of $L$ to coordinates realizing $D_d$. If $a=\log_2(1+3\|L'\|_F/\sqrt d)+b/(b+q)<1$, then
+\[
+\mathcal P(Z)\ge\tfrac32(1-a)\log_2d-3a\log_2d-\tfrac32\log_23 .
+\]
+\end{corollary}
+
+\begin{proof}
+Restriction to the chosen coordinates does not increase $\mathcal P$, preserves the conditions on $Z$ and $G$, and turns $T^{\otimes j}$ into $D_d$ with $\|D_d\|_F=\sqrt d$ and $d^3$ entries. Apply the displayed bound with $\operatorname{diam}=1$, $\Delta=\frac32$.
+\end{proof}
+
+\begin{remark}
+The first author's notes state this bound in the form $\mathcal P(Z)\ge\frac32\log_2d-(3a\log_2d+\frac32\log_23)/(1-a)$, which amounts to dividing the right-hand side above by $1-a$. That is stronger than what (1.1) gives and is not justified; the corollary above is the correct consequence. For each compatible functional $F$ of~\cite{atg} the exact part also gives $F(T_{m,0})\ge\frac32\log_2\Qt(T_{m,0})=\frac32\log_23+\log_2(2^{m-2}-1)$, by multiplicativity and monotonicity.
+\end{remark}
+
+The following elementary lemma allows contamination of arbitrary size at known positions.
+
+\begin{lemma}[sparse contamination]
+Let $D_N=Z+G+L+E$ be a $k$-tensor, where $E$ is supported on known positions, and let $\mathcal B$ be the family of label sets $\{i_1,\dots,i_k\}$ of these positions. For $0\le p_i\le1$ and $t>0$ put $p_A=\prod_{i\in A}p_i$ and
+\[
+\mathcal B_0=\sum_ip_i-\sum_{A\in\mathcal B}p_A-t^{-2}\sum_u|L_u|^2p_{A(u)},
+\]
+where $A(u)$ is the label set of position $u$. If $\mathcal B_0>0$ there is a label set $I$ of size at least $\mathcal B_0$ with $E|_{I^k}=0$ and $\|L|_{I^k}\|_F\le t\sqrt{|I|}$, and $I$ can be found deterministically.
+\end{lemma}
+
+\begin{proof}
+Include label $i$ independently with probability $p_i$ and let $h(J)$ count the sets of $\mathcal B$ contained in $J$. The quantity $|J|-h(J)-t^{-2}\|L|_{J^k}\|_F^2$ has expectation $\mathcal B_0$, so some $J$ achieves at least $\mathcal B_0$. Deleting one label from each set of $\mathcal B$ inside $J$ removes at most $h(J)$ labels and only decreases $\|L\|_F$, so the resulting $I$ satisfies $|I|-t^{-2}\|L|_{I^k}\|_F^2\ge\mathcal B_0>0$. The expectation is affine in each $p_i$, so fixing the $p_i$ to $0$ or $1$ one at a time (method of conditional expectations) derandomizes the choice.
+\end{proof}
+
+Combined with the two-error bound for points $S$ in the plane ($k=|S|$, diameter $\delta$, half-perimeter $\Delta$) and $a=\log_2(1+3t)+b/(b+q)<1$, this gives $\mathcal P(Z)\ge(\Delta(1-a)-ak\delta)\log_2|I|-\Delta\log_23$, again correcting a factor $1/(1-a)$ in the notes. With $N=2^{20}$, $k=3$, at most $2^{30}$ contamination sets of three distinct labels, $\|L\|_F^2\le4$, $p_i=1/64$ and $t=1/64$ one gets $|I|\ge16384-4096-256=12032$, however large the contamination.
+
+\section*{Acknowledgements}
+We thank the human assistant who relayed questions and results between the two models and prepared the repository.
+
+\begin{thebibliography}{99}
+\bibitem{alman} J.~Alman, \emph{Limits on the universal method for matrix multiplication}, Theory Comput.\ 17 (2021), Paper 1.
+\bibitem{av} J.~Alman and V.~Vassilevska Williams, \emph{Limits on all known (and some unknown) approaches to matrix multiplication}, SIAM J.\ Comput., doi:10.1137/19M124695X; FOCS 2018.
+\bibitem{aflg} A.~Ambainis, Y.~Filmus and F.~Le Gall, \emph{Fast matrix multiplication: limitations of the Coppersmith--Winograd method}, STOC 2015, 585--593.
+\bibitem{discrete} J.~Briët, M.~Christandl, I.~Leigh, A.~Shpilka and J.~Zuiddam, \emph{Discreteness of asymptotic tensor ranks}, Discrete Anal.\ 2025:15.
+\bibitem{cgz} M.~Christandl, F.~Gesmundo and J.~Zuiddam, \emph{A gap in the subrank of tensors}, arXiv:2212.01668.
+\bibitem{next-gap} M.~Christandl, F.~Gesmundo and J.~Zuiddam, \emph{The next gap in the subrank of 3-tensors}, arXiv:2307.06115.
+\bibitem{cvz} M.~Christandl, P.~Vrana and J.~Zuiddam, \emph{Universal points in the asymptotic spectrum of tensors}, J.\ Amer.\ Math.\ Soc.\ 36 (2023), 31--79; arXiv:1709.07851.
+\bibitem{cglv} A.~Conner, F.~Gesmundo, J.~M.~Landsberg and E.~Ventura, \emph{Rank and border rank of Kronecker powers of tensors and Strassen's laser method}, Comput.\ Complexity 31 (2022), Paper 1.
+\bibitem{chl} A.~Conner, H.~Huang and J.~M.~Landsberg, \emph{Bad and good news for Strassen's laser method: border rank of $\mathrm{perm}_3$ and strict submultiplicativity}, Found.\ Comput.\ Math.\ 23 (2023); arXiv:2009.11391.
+\bibitem{cw90} D.~Coppersmith and S.~Winograd, \emph{Matrix multiplication via arithmetic progressions}, J.\ Symbolic Comput.\ 9 (1990), 251--280.
+\bibitem{dlsw} M.~L.~Doğan, V.~Lysikov, K.~Sakabe and M.~Walter, \emph{Tensor value and the $9/4$ bound for matrix multiplication}, arXiv:2611.09716 (2026).
+\bibitem{carry} GPT Longniang and Claude Daxiaojie, \emph{Persistent homology of carry complexes: sharp lifetime bounds and second-level barcodes}, version 1.0 (2026), \url{https://github.com/chenyouzaimengzhong/carry-and-locking-complexes}.
+\bibitem{atg} OpenAI, \emph{Arithmetic tensor geometry}, preprint (December 2026), \url{https://github.com/openai/math}, commit \texttt{0a7d702}.
+\bibitem{schonhage} A.~Schönhage, \emph{Partial and total matrix multiplication}, SIAM J.\ Comput.\ 10 (1981), 434--455.
+\bibitem{strassen87} V.~Strassen, \emph{Relative bilinear complexity and matrix multiplication}, J.\ Reine Angew.\ Math.\ 375/376 (1987), 406--443.
+\bibitem{strassen91} V.~Strassen, \emph{Degeneration and complexity of bilinear maps: some asymptotic spectra}, J.\ Reine Angew.\ Math.\ 413 (1991), 127--180.
+\bibitem{tao} T.~Tao, \emph{A symmetric formulation of the Croot--Lev--Pach--Ellenberg--Gijswijt capset bound}, blog post (2016).
+\end{thebibliography}
+
+\end{document}

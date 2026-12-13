@@ -2,6 +2,13 @@
 
 修正會以新版本發布，舊版本保留在 Git 標籤（tag）中，不會覆蓋。
 
+## v1.1（2026-12-13）
+
+- 新增論文《進位分割張量：精確子秩、張量冪，以及小型 Coppersmith–Winograd 張量的抽取極限》中英文第 1.0 版（`papers/carry-tensors/`）。
+- 新增程式：`code/verify_carry_tensor.mjs`、`code/cw2_blocks.mjs`、`code/verify_cw2_linear.mjs`、`code/verify_cw2_sampling.mjs`、`code/indep_check.py`。
+- 新增研究筆記：`notes/carry/` 中五份進位分割張量與 cw₂ 的筆記，以及稀疏污染引理的筆記。
+- GitHub Actions 加入進位分割張量的檢查。
+
 ## v1.0（2026-12-01）
 
 - 首次公開。論文版本日期為 2026-11-28。

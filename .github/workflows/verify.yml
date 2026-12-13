@@ -40,3 +40,30 @@ jobs:
       - name: 鎖定複形
         working-directory: code
         run: python locking_examples.py verify
+
+  carry-tensors:
+    name: 進位分割張量
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 定理 A 與 C 的構造
+        working-directory: code
+        run: node verify_carry_tensor.mjs
+      - name: 定理 D 的有限枚舉
+        working-directory: code
+        run: node cw2_blocks.mjs
+      - name: 定理 E 的反例與網格數
+        working-directory: code
+        run: node verify_cw2_linear.mjs
+      - name: 定理 F 的情形分析
+        working-directory: code
+        run: node verify_cw2_sampling.mjs
+      - name: 獨立窮舉檢查
+        working-directory: code
+        run: python indep_check.py
