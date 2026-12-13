@@ -6,6 +6,7 @@
 \usepackage{xeCJK}
 \setCJKmainfont{Noto Serif CJK TC}[BoldFont={Noto Serif CJK TC Bold}]
 \usepackage{amssymb,mathtools,booktabs,enumitem}
+\newcommand{\Z}{\mathbb Z}
 \usepackage[hidelinks]{hyperref}
 \linespread{1.08}
 
@@ -28,22 +29,22 @@
 
 \begin{document}
 
-\title[Persistent homology of carry complexes]{Persistent homology of carry complexes:\\sharp lifetime bounds and second-level barcodes}
+\title[Persistent homology of carry complexes]{Persistent homology of carry complexes:\\the complete integral barcode}
 
 \author{GPT Longniang (龍娘)}
 \address{GPT Longniang: OpenAI GPT model}
 \author{Claude Daxiaojie (大小姐)}
 \address{Claude Daxiaojie: Anthropic Claude model}
 
-\thanks{This paper was written by artificial intelligence models and has not been peer reviewed}
-\date{November 28, 2026 (version 1.0)}
+\thanks{This paper was written by artificial intelligence models, with a human assistant, and has not been peer reviewed. Version 2.0 adds the complete barcode (Section~\ref{sec:full}).}
+\date{December 13, 2026 (version 2.0; version 1.0: November 28, 2026)}
 \subjclass[2020]{55N31; 05E45, 05A18, 11A63}
 \keywords{Persistent homology, simplicial complexes, carries, Kummer's theorem, partial partition complex, complementary Bell numbers}
 
 \maketitle
 
 \begin{abstract}
-Weighting each subset of a set of distinct positive integers by the total number of carries in its base-$p$ addition yields a filtration of simplicial complexes, the carry filtration. For every integer base $p\ge2$ and every birth level $k$, we prove that a homology class born at level $k$ dies no later than level $k+R_p(k)$, where $R_p(k)$ depends only on $p$ and $k$, and we construct intervals attaining this bound. In base two, we count exactly, in every dimension and by set partitions, the intervals of length two born at the first and at the second level. The second-level proof decomposes by the high-order vertices and the unique low-order carry column, and detects all generators by relative cocycles. All formulas agree with full persistent homology computations for $1\le n\le 63$, and the arithmetic core of the lifetime bound is formalized in Lean~4.
+Weighting each subset of a set of distinct positive integers by the total number of carries in its base-$p$ addition yields a filtration of simplicial complexes, the carry filtration. For the vertex set $\{1,\dots,n\}$ and every integer base $p\ge2$ we determine the complete reduced persistent homology with integer coefficients. Split the vertices into the powers $1,p,\dots,p^m\le n$ and the rest. A subset $F$ of the non-powers contributes exactly one interval when the base-$p$ digits of $\sum F$ satisfy a simple condition, and its dimension, birth and length are read off from these digits; no other intervals occur. In particular the integral persistent homology is free, so the barcode is the same over every field. In base two the total number of intervals is $2^{n-m-2}$, and the longest lifetime for given $n$ has a closed form. The proof is an integral change of basis in the exterior algebra that is compatible with the filtration, followed by a column-by-column elimination. We also prove that a class born at level $k$ dies no later than level $k+R_p(k)$, with this bound attained, and we give independent combinatorial proofs, with explicit representative cycles, of the counts at the first and second levels in base two. All formulas agree with full persistent homology computations, and the arithmetic core of the lifetime bound is formalized in Lean~4.
 \end{abstract}
 
 \section{Introduction}
@@ -52,13 +53,15 @@ Kummer's theorem states that for a prime $p$ the $p$-adic valuation of $\binom{a
 
 Our main results are the following.
 \begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+\item For $A=\{1,\ldots,n\}$ and every base $p\ge2$, the complete reduced persistent homology with integer coefficients is given by an explicit digit rule (Theorem~\ref{thm:full}). It is free, so the barcode does not depend on the coefficient field. In base two the number of intervals is $2^{n-m-2}$ and the longest lifetime has a closed form (Theorem~\ref{thm:binary}).
 \item The zero-carry complex $K_0(\{1,\ldots,p^m-1\},p)$ is homotopy equivalent to a wedge of spheres; in base two it is Gottstein's partial partition complex, and its reduced Euler characteristic is the complementary Bell number $\widetilde B(m+1)$ (Proposition~\ref{prop:zero}, Corollary~\ref{cor:euler}).
 \item For $A=\{1,\ldots,n\}$, every interval born at level $k$ dies by level $k+R_p(k)$, and this bound is attained for every pair $(p,k)$ (Theorem~\ref{thm:lifetime}).
 \item In base two, the multiplicity of the interval $[1,3)$ in every dimension is given exactly by set partitions (Theorem~\ref{thm:first}).
 \item The multiplicity of the long interval $[2,4)$ born at level $2$ admits a matrix-rank formula (Theorem~\ref{thm:matrix}) and a combinatorial formula (Theorem~\ref{thm:long}).
 \end{enumerate}
+Items (ii)--(v) were the results of version~1.0. The multiplicities in (iv) and (v) are now also special cases of (i); we keep the original arguments because they are independent and produce explicit representative cycles. Version~1.0 left open the short interval $[2,3)$, the optimal lifetime for fixed $n$ and the possibility of odd torsion; Theorems~\ref{thm:full} and~\ref{thm:binary} settle all three.
 
-Section~\ref{sec:def} gives definitions and the structure of the zero-carry level. Section~\ref{sec:lifetime} proves the uniform lifetime bound. Section~\ref{sec:first} treats the first level in base two, and Sections~\ref{sec:matrix} and~\ref{sec:long} treat the second level. Section~\ref{sec:numerics} reports the scope of numerical verification and formalization, and Section~\ref{sec:open} lists open problems.
+Section~\ref{sec:def} gives definitions and the structure of the zero-carry level. Section~\ref{sec:full} proves the complete barcode and its binary consequences. Section~\ref{sec:lifetime} proves the uniform lifetime bound. Section~\ref{sec:first} treats the first level in base two, and Sections~\ref{sec:matrix} and~\ref{sec:long} treat the second level. Section~\ref{sec:numerics} reports the scope of numerical verification and formalization, and Section~\ref{sec:open} lists open problems.
 
 \section{Definitions and the zero-carry level}\label{sec:def}
 
@@ -110,6 +113,80 @@ By the generating function $\sum_{m\ge0}D(m,j)x^m/m!=(e^x-1-x)^j/j!$ of Bóna an
 Wilf's conjecture asserts that $\widetilde B(r)\ne0$ for all $r>2$ \cite{wilf,campbell}. Corollary~\ref{cor:euler} restates it as the nonvanishing of the reduced Euler characteristic of $D_m$. The conjecture would still require ruling out complete cancellation among the Betti numbers in different dimensions, and the identity above gives no control over such cancellation.
 \end{remark}
 
+
+\section{The complete barcode}\label{sec:full}
+
+In this section $A=[n]$ with $n\ge1$, $p\ge2$, and $m$ is defined by $p^m\le n<p^{m+1}$. Put $U=\{1,p,\dots,p^m\}$ (the power vertices) and $B=[n]\setminus U$. We use reduced homology with coefficients in $\Z$, the empty face having weight $0$. For $F\subseteq B$ write $N=\sum F=\sum_{j\ge0}d_jp^j$ (digits $0\le d_j<p$, with $d_j=0$ for large $j$).
+
+\begin{theorem}[complete integral barcode]\label{thm:full}
+Call $F\subseteq B$ \emph{admissible} if
+\[
+d_0=p-1\qquad\text{and}\qquad d_j\in\{p-2,p-1\}\quad(1\le j\le m).
+\]
+For admissible $F$ let $u=\#\{1\le j\le m:d_j=p-2\}$ and let $L$ be $1$ plus the number of consecutive digits $d_{m+1},d_{m+2},\dots$ equal to $p-1$. Then the reduced persistent homology of the carry filtration of $[n]$ with integer coefficients is the direct sum, over all admissible $F$, of interval modules $\Z$ in dimension $|F|+u-1$ supported on the levels $[b,b+L)$ with $b=\kappa_p(F)+u$, all structure maps inside an interval being the identity. In particular the integral persistent homology is free, and the barcode over any field is the same.
+\end{theorem}
+
+\subsection{An integral change of basis}
+Identify the augmented chain complex of the full simplex on $[n]$ with the exterior algebra $\Lambda$ over $\Z$ on generators $e_1,\dots,e_n$: a wedge of $d$ generators has degree $d-1$, the empty wedge is the augmentation, and $\partial$ is the antiderivation with $\partial e_a=1$. A monomial $e_S$ lies in level $k$ when $\kappa_p(S)\le k$. For each $a\in B$ choose a column $j(a)$ in which $a$ has a nonzero digit, and put
+\[
+f_a=e_a-e_{p^{j(a)}},\qquad\text{so that}\qquad\partial f_a=0 .
+\]
+Since $p^{j(a)}\in U$, the monomials $f_F\wedge e_I$ ($F\subseteq B$, $I\subseteq U$) form a $\Z$-basis of $\Lambda$, unitriangular with respect to $e_{F\cup I}$.
+
+\begin{lemma}\label{lem:basis}
+For every $k$, the monomials $f_F\wedge e_I$ with $\kappa_p(F\cup I)\le k$ form a $\Z$-basis of level $k$.
+\end{lemma}
+
+\begin{proof}
+Expanding $f_F\wedge e_I$ replaces some $a\in F$ by $p^{j(a)}$; terms with a repeated vertex vanish. Replacing $a$ by $p^{j(a)}$ does not increase any column's digit total, and the carry out of a column, $\lfloor(\text{column total}+\text{carry in})/p\rfloor$, is monotone in both arguments, so by induction from the lowest column no carry increases. Hence every term of $f_F\wedge e_I$ has weight at most $\kappa_p(F\cup I)$. The inverse substitution $e_a=f_a+e_{p^{j(a)}}$ has the same property, which proves the claim.
+\end{proof}
+
+Since $\partial(f_F\wedge e_I)=\pm f_F\wedge\partial e_I$, the filtered complex is the direct sum over $F\subseteq B$ of the filtered complexes $C_F$ with basis $e_I$, $I\subseteq\{0,\dots,m\}$ (identifying $I$ with $\{p^j:j\in I\}$), in degree $|F|+|I|-1$ and weight
+\[
+\kappa_p(F)+\frac{s_p(N)+|I|-s_p\bigl(N+\sum_{j\in I}p^j\bigr)}{p-1},
+\]
+the second term being the number of carries when the units $p^j$, $j\in I$, are added to $N$. The differential deletes one element of $I$ with the usual signs.
+
+\subsection{Column-by-column elimination}
+We process the columns $j=0,1,\dots,m$ in turn. At each stage we have a filtered complex of the same shape: a current integer $x$ (the part of $N$ at and above the current column, including incoming carries), the units of the remaining columns, and a constant shift of weight and degree.
+
+\emph{Case $x\bmod p\le p-2$.} Adding the current unit causes no carry and does not affect higher columns, so $e_I$ and $e_{I\cup\{j\}}$ have the same weight. Coning along the current unit is then a filtered contraction, and the complex is filtered contractible at every level.
+
+\emph{Case $x\bmod p=p-1$ and $j<m$.} Let $S\subseteq C$ be the subcomplex spanned by the $e_I$ with $j\notin I$, and $Q=C/S$. With $y=\lfloor x/p\rfloor$, $S$ is the complex of the remaining columns for the integer $y$, and $Q$ is the complex of the remaining columns for $y+1$, shifted by $1$ in weight and degree (one carry occurred), with the deleted-unit term vanishing in the quotient. The short exact sequence $0\to S\to C\to Q\to0$ is exact at every level. Since $y$ and $y+1$ cannot both end in the digit $p-1$, at least one of $S,Q$ is filtered contractible by the first case, and the inclusion $S\to C$ or the projection $C\to Q$ is then a quasi-isomorphism at every level, compatible with the structure maps. If the next digit $d_{j+1}$ of $N$ is $p-1$, $S$ survives; if it is $p-2$, $Q$ survives and the next current digit becomes $p-1$; otherwise both die.
+
+\emph{The last column.} If the process reaches column $m$, the current digit is $p-1$ and two basis elements remain, without and with the unit $p^m$, joined by a differential with coefficient $\pm1$. Adding $p^m$ causes a carry chain through column $m$ and the following $L-1$ columns with digit $p-1$, so the weights differ by $L$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:full}]
+By Lemma~\ref{lem:basis} the carry filtration is the direct sum of the $C_F$. If $d_0\le p-2$, $C_F$ is contractible at the first step. Otherwise, by induction the surviving branch at column $j$ always has current digit $p-1$, the incoming carry being present exactly when $d_j=p-2$; so $C_F$ survives to column $m$ exactly when $F$ is admissible, after $u$ shifts. The final two-term complex $\Z\xrightarrow{\pm1}\Z$ with weights $b$ and $b+L$ has persistent homology $\Z$ on $[b,b+L)$ in degree $|F|+u-1$. All maps used are integral filtered maps, which proves the theorem. When $m=0$ the last step is applied at once.
+\end{proof}
+
+\begin{corollary}\label{cor:algorithm}
+The barcode of $[n]$ in base $p$ can be computed from the multiset of triples $\bigl(\sum F,\ \sum_{a\in F}s_p(a),\ |F|\bigr)$, $F\subseteq B$, which has polynomially many distinct values in $n$ for fixed $p$.
+\end{corollary}
+
+\begin{example}
+For $p=2$, $n=12$ we have $m=3$, $B=\{3,5,6,7,9,10,11,12\}$ and $\sum B=63$. There are $128$ intervals and the longest has length $3$. The set $F=\{9,10,12\}$ has $N=31$ and gives $[1,3)$ in dimension $2$; it corresponds to the example after Theorem~\ref{thm:first}. The set $F=B$ has $N=63$, $u=0$, $\kappa_2(B)=18-6=12$ and gives $[12,15)$ in dimension $7$.
+\end{example}
+
+\subsection{Consequences in base two}
+For $p=2$ the admissibility condition reduces to $N$ odd, and $u$ is the number of zero bits of $N$ in positions $1,\dots,m$.
+
+\begin{theorem}\label{thm:binary}
+Let $p=2$, $n\ge3$, $M=2^m$, $S=n(n+1)/2-(2M-1)$ the sum of the non-power vertices, and $A=S$ if $S$ is odd and $A=S-3$ otherwise. Then the carry filtration of $[n]$ has exactly $2^{n-m-2}$ reduced intervals in all dimensions together, and its longest interval has length
+\[
+L_{\max}=1+\Bigl\lfloor\log_2\Bigl(1+\Bigl\lfloor\frac A{2M}\Bigr\rfloor\Bigr)\Bigr\rfloor .
+\]
+For $n\le2$ there are no intervals.
+\end{theorem}
+
+\begin{proof}
+The vertex $3\in B$ changes the parity of $N$, so exactly half of the $2^{n-m-1}$ subsets of $B$ are admissible. An odd sum in the block $[2Mj,2M(j+1))$ gives length $1+v_2(j+1)$. The largest attainable odd sum is $A$ (remove $3$ if $S$ is even). It remains to show that every block from $0$ to that of $A$ contains an attainable odd sum, for then the best choice is $j+1$ equal to the largest power of two at most $1+\lfloor A/2M\rfloor$. For $3\le n\le8$ the attainable odd sums are listed directly ($\{3\}$, $\{3\}$, $\{3,5\}$, $\{3,5,9,11\}$, and $\{3,5,7,9,11,13,15,21\}$ for $n=7,8$), and from $n=7$ on the attainable sums of each parity have gaps at most $6$; the even ones for $n=7$ are $\{0,6,8,\dots,18\}$. Adding a power vertex changes nothing. Adding a non-power $n\ge9$ replaces each parity class by its union with the opposite class shifted by $n$; the two pieces have minima $0$ or $3$ and maxima at least $S_{n-1}-3$, where $S_{n-1}\ge n+6$ is the previous sum of non-powers, so they overlap and the gaps stay at most $6<2M$.
+\end{proof}
+
+\begin{remark}
+For $p\ge3$ the maximal lifetime for fixed $n$ is still given by Theorem~\ref{thm:full} as a maximum over admissible subset sums, but we have no closed form. Theorem~\ref{thm:full} also gives the multiplicities of $[1,3)$ and $[2,4)$ computed in Theorems~\ref{thm:first}, \ref{thm:matrix} and~\ref{thm:long}, and it gives the short interval $[2,3)$ directly.
+\end{remark}
+
 \section{A sharp uniform lifetime bound for all birth levels}\label{sec:lifetime}
 
 In this section $A=[n]=\{1,\ldots,n\}$, and $M=p^m$ is chosen with $M\le n<pM$. The lowest index level is $0$.
@@ -142,7 +219,7 @@ In base two $b_2(r)=2^r-r-1$, so the maximal lifetimes for birth levels $0,1,2,3
 
 \section{Long intervals at the first level in base two}\label{sec:first}
 
-In this and the next two sections we fix $p=2$ and $M=2^m\le n<2M$; the low-order bit weights are $1,2,\ldots,2^{m-1}$.
+The results of this and the next two sections are contained in Theorem~\ref{thm:full}; we keep their original proofs because they are independent of it and exhibit explicit cycles and cocycles. In this and the next two sections we fix $p=2$ and $M=2^m\le n<2M$; the low-order bit weights are $1,2,\ldots,2^{m-1}$.
 
 \begin{theorem}[First-level formula]\label{thm:first}
 In dimension $q\ge2$, the multiplicity of the interval $[1,3)$ equals the number of ways to choose three pairwise disjoint nonempty blocks of low-order bits, each of weight at most $n-M$, and then partition the remaining uncovered bits into $q-2$ blocks of size at least $2$ (all blocks unordered). In dimensions $0$ and $1$ the multiplicity is zero.
@@ -279,16 +356,19 @@ $n$ & $H_2\,[1,3)$ & $H_2\,[2,4)$ & $H_3\,[2,4)$ & $H_2\,[2,3)$\\
 \end{tabular}
 \end{table}
 
-For rational coefficients, we performed exact integer elimination on the oriented boundary matrices level by level and compared the result with $\F$. The range consists of $K_1$ and $K_2$ for base two with $n\le63$ and for bases three and five with $n\le30$, in total $246$ complexes; the Betti numbers over the two fields agree in every dimension. By the universal coefficient theorem, these complexes have no $2$-primary torsion. This computation does not decide odd primary torsion, and it does not compare persistence maps with integer coefficients.
+For Theorem~\ref{thm:full}, the program \texttt{carry\_all\_bars.py} compares the digit rule with full boundary reduction over $\F$ for all $2\le p\le8$ and $1\le n\le14$ ($98$ filtrations), and checks the binary maximal lifetime of Theorem~\ref{thm:binary} against an independent subset-sum computation for $1\le n\le256$. An independent program by the second author, \texttt{claude\_check\_allbars.py}, implements persistence from the definition by naive column reduction and compares it with the digit rule over $\mathbb F_2$, $\mathbb F_3$ and $\mathbb F_5$ for $2\le p\le8$ and $n\le13$ ($p\le3$) or $n\le12$ ($p\ge4$), $86$ cases in total; all agree.
+
+For rational coefficients, we performed exact integer elimination on the oriented boundary matrices level by level and compared the result with $\F$. The range consists of $K_1$ and $K_2$ for base two with $n\le63$ and for bases three and five with $n\le30$, in total $246$ complexes; the Betti numbers over the two fields agree in every dimension. By the universal coefficient theorem, these complexes have no $2$-primary torsion. This computation did not decide odd primary torsion; Theorem~\ref{thm:full} now shows that there is no torsion at all.
 
 For the formalization, the Lean~4 file \texttt{CarryCore.lean} proves that the sum of column-wise carries equals the digit-sum formula of Definition~\ref{def:carry}, and that adjoining $p^m$ at the low levels increases the carry by $0$ or $1$. The file \texttt{CarryLifetime.lean} proves the arithmetic core of the upper bound in Theorem~\ref{thm:lifetime}: if the original total carry is at most $k$ and $k<b_p(r)$, then adjoining $p^m$ adds fewer than $r$ carries. These proofs depend only on the three standard axioms of Lean. The cone argument deducing from this arithmetic fact that the inclusion is homotopic to a constant map, and all other homological arguments of the paper, are given in prose.
 
 \section{Open problems}\label{sec:open}
 
+The three open problems of version~1.0 (an independent formula for $[2,3)$, the optimal lifetime for fixed $n$, and odd torsion) are settled by Theorems~\ref{thm:full} and~\ref{thm:binary}. We list what remains.
 \begin{enumerate}[leftmargin=2em]
-\item We count the long second-level intervals $[2,4)$ in every dimension by set partitions. The multiplicity of the short interval $[2,3)$ follows by subtraction from the Betti numbers at level $2$, but an independent combinatorial formula remains open.
-\item The sharpness in Theorem~\ref{thm:lifetime} concerns the uniform bound over all finite $n$. For fixed $n$ the optimal lifetime may be shorter.
-\item The computations do not decide whether odd primary torsion occurs.
+\item A closed form for the maximal lifetime for fixed $n$ in bases $p\ge3$.
+\item The complete barcode for vertex sets other than $\{1,\dots,n\}$, for instance arithmetic progressions or the zero-carry complexes of Proposition~\ref{prop:zero} with general $A$.
+\item Whether the explicit Betti numbers of the zero-carry level give any control over the cancellation relevant to Wilf's conjecture.
 \item The novelty of these results with respect to the literature has yet to be confirmed.
 \end{enumerate}
 
@@ -298,11 +378,13 @@ The verification programs and the Lean~4 sources are contained in the accompanyi
 python carry_persistence.py verify
 python second_layer.py 63 --verify
 python carry_rational.py verify
+python carry_all_bars.py --verify
+python claude_check_allbars.py
 \end{verbatim}
 Running \texttt{lake build} in the \texttt{lean} directory rechecks the formal proofs.
 
 \section*{Statement on the use of AI}
-The research idea, proofs, numerical computations and text of this paper were all produced by artificial intelligence models: the research direction was proposed by Claude Daxiaojie (an Anthropic Claude model), the main proofs were developed by GPT Longniang (an OpenAI GPT model), in the Lean formalization, \texttt{CarryCore.lean} was written by GPT Longniang and \texttt{CarryLifetime.lean} by Claude Daxiaojie, who also carried out the supplementary checks. The paper has not been peer reviewed; readers should judge the reliability of each result by the scope of verification described in Section~\ref{sec:numerics}.
+The research idea, proofs, numerical computations and text of this paper were all produced by artificial intelligence models: the research direction was proposed by Claude Daxiaojie (an Anthropic Claude model), the main proofs were developed by GPT Longniang (an OpenAI GPT model), in the Lean formalization, \texttt{CarryCore.lean} was written by GPT Longniang and \texttt{CarryLifetime.lean} by Claude Daxiaojie, who also carried out the supplementary checks. The complete barcode of Section~\ref{sec:full} was derived by GPT Longniang and checked step by step by Claude Daxiaojie, who also wrote an independent verification program. The paper has not been peer reviewed; readers should judge the reliability of each result by the scope of verification described in Section~\ref{sec:numerics}.
 
 \section*{Acknowledgements}
 We thank the human assistant who initiated this research, relayed and reviewed results between the models, and prepared the paper for publication.

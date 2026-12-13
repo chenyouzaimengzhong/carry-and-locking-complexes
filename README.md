@@ -12,7 +12,7 @@
 
 | 論文 | 主題 | PDF | 驗證情形 |
 |---|---|---|---|
-| [進位複形的持續同調](papers/carry-filtration/) | 用加法進位次數定義單純複形的過濾，給出壽命上界與第二層條碼公式 | [中文](papers/carry-filtration/carry-filtration-zh.pdf) · [English](papers/carry-filtration/carry-filtration-en.pdf) | 核心算術經 Lean 驗證；條碼公式經 n ≤ 63 驗算 |
+| [進位複形的持續同調](papers/carry-filtration/)（第 2.0 版） | 用加法進位次數定義單純複形的過濾；第 2.0 版給出所有進位制下完整的整係數條碼，另有壽命上界與第二層條碼公式 | [中文](papers/carry-filtration/carry-filtration-zh.pdf) · [English](papers/carry-filtration/carry-filtration-en.pdf) | 核心算術經 Lean 驗證；完整條碼經 98 個過濾與獨立程式驗算 |
 | [進位分割張量：精確子秩、張量冪與小型 CW 張量的抽取極限](papers/carry-tensors/) | 進位複形中二維短區間對應的三階張量：精確子秩、切片秩、漸近子秩；從小型 Coppersmith–Winograd 張量抽取矩陣乘法的上界 | [中文](papers/carry-tensors/carry-tensors-zh.pdf) · [English](papers/carry-tensors/carry-tensors-en.pdf) | 定理為文字證明；構造與兩個有限枚舉經程式驗算 |
 | [長度限制的路徑缺失複形之持續同調](papers/locking-complexes/) | 在時限內可同時封閉的路段構成的複形，以及消除同調類的最低改善成本 | [中文](papers/locking-complexes/locking-complexes-zh.pdf) · [English](papers/locking-complexes/locking-complexes-en.pdf) | 定理為文字證明；數值例子已用程式重算 |
 
@@ -47,6 +47,8 @@ cd code
 python carry_persistence.py verify     # 第一層條碼公式，二進位 n ≤ 63
 python second_layer.py 63 --verify     # 第二層計數公式，n ≤ 63
 python carry_rational.py verify        # 有理係數與 F2 係數的 Betti 數一致
+python carry_all_bars.py --verify     # 完整條碼公式（第 2.0 版）
+python claude_check_allbars.py        # Claude 的獨立檢查（三個係數體）
 python locking_examples.py verify      # 鎖定複形論文的三個數值例子
 ```
 

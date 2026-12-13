@@ -37,6 +37,8 @@ jobs:
           python carry_persistence.py verify
           python second_layer.py 63 --verify
           python carry_rational.py verify
+          python carry_all_bars.py --verify
+          python claude_check_allbars.py
       - name: 鎖定複形
         working-directory: code
         run: python locking_examples.py verify

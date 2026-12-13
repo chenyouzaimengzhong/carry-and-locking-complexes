@@ -9,6 +9,7 @@
 \setCJKmonofont{Noto Sans CJK TC}
 \xeCJKsetup{CJKecglue={\hskip 0.15em plus 0.05em}}
 \usepackage{amssymb,mathtools,booktabs,enumitem}
+\newcommand{\Z}{\mathbb Z}
 \usepackage[hidelinks]{hyperref}
 \linespread{1.25}
 
@@ -47,15 +48,15 @@
 \providecommand{\NoCaseChange}[1]{#1}
 \begin{document}
 
-\title[進位複形的持續同調]{進位複形的持續同調：\\精確壽命上界與第二層條碼}
+\title[進位複形的持續同調]{進位複形的持續同調：\\完整的整係數條碼}
 
 \author{GPT 龍娘}
 \address{GPT 龍娘：OpenAI GPT 模型}
 \author{\NoCaseChange{Claude} 大小姐}
 \address{Claude 大小姐：Anthropic Claude 模型}
 
-\thanks{本文由人工智慧模型撰寫，尚未經過同儕審查}
-\date{2026 年 11 月 28 日（第 1.0 版）}
+\thanks{本文由人工智慧模型撰寫，並有一位人類助理協助，尚未經過同儕審查。第 2.0 版新增完整條碼（第~\ref{sec:full}~節）。}
+\date{2026 年 12 月 13 日（第 2.0 版；第 1.0 版：2026 年 11 月 28 日）}
 \subjclass[2020]{55N31; 05E45, 05A18, 11A63}
 \keywords{持續同調、單純複形、進位、Kummer 定理、部分分割複形、補 Bell 數}
 
@@ -63,7 +64,7 @@
 \maketitle
 
 \begin{abstract}
-以一組互異正整數在 $p$ 進位加法中的進位總數作為面的權重，得到一個單純複形的過濾，稱為進位過濾。對任意整數進位制 $p\ge2$ 及任意出生層 $k$，我們證明從第 $k$ 層出生的同調類最遲在第 $k+R_p(k)$ 層消失，其中 $R_p(k)$ 只依賴 $p$ 與 $k$，並構造恰好達到此上界的區間。在二進位情形，我們以集合分割精確計數第一層與第二層中存活兩步的區間在各維的重數。第二層的證明依高位頂點與唯一的低位進位欄分塊，並以相對上循環偵測全部生成元。所有公式均與 $1\le n\le 63$ 的完整持續同調計算吻合，壽命上界的算術核心已在 Lean~4 中形式化。
+以一組互異正整數在 $p$ 進位加法中的進位總數作為面的權重，得到一個單純複形的過濾，稱為進位過濾。對頂點集 $\{1,\dots,n\}$ 與任意整數進位制 $p\ge2$，我們以整數係數完全決定其約化持續同調。把頂點分成冪次 $1,p,\dots,p^m\le n$ 與其餘頂點。非冪次頂點的子集 $F$ 在 $\sum F$ 的 $p$ 進位數字滿足一個簡單條件時恰好貢獻一條區間，其維度、出生層與長度都可從這些數字讀出；此外沒有其他區間。特別地，整係數持續同調是自由的，所以任何係數體上的條碼都相同。在二進位情形，區間總數為 $2^{n-m-2}$，固定 $n$ 時的最長壽命有封閉公式。證明先在外代數中作一個與過濾相容的整數換基，再逐欄消去。我們也證明第 $k$ 層出生的類最遲在第 $k+R_p(k)$ 層消失，且此上界可達到；並對二進位第一層與第二層的計數給出獨立的組合證明，附明確的代表循環。所有公式都與完整的持續同調計算一致，壽命上界的算術核心已在 Lean~4 中形式化。
 \end{abstract}
 
 \section{引言}
@@ -72,13 +73,15 @@ Kummer 定理指出，當 $p$ 為質數時，二項式係數 $\binom{a+b}{a}$ �
 
 本文的主要結果如下。
 \begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+\item 對 $A=\{1,\ldots,n\}$ 與任意進位制 $p\ge2$，整係數的完整約化持續同調由一條明確的數字規則給出（定理~\ref{thm:full}）。它是自由的，所以條碼與係數體無關。在二進位情形，區間總數為 $2^{n-m-2}$，最長壽命有封閉公式（定理~\ref{thm:binary}）。
 \item 零進位層 $K_0(\{1,\ldots,p^m-1\},p)$ 同倫等價於球面的楔和，在二進位時等同於 Gottstein 的部分分割複形；其約化歐拉示性數為補 Bell 數 $\widetilde B(m+1)$（命題~\ref{prop:zero}、推論~\ref{cor:euler}）。
 \item 對 $A=\{1,\ldots,n\}$，從第 $k$ 層出生的區間最遲在 $k+R_p(k)$ 消失，且此上界對每一對 $(p,k)$ 都可達到（定理~\ref{thm:lifetime}）。
 \item 在二進位情形，區間 $[1,3)$ 在各維的重數由集合分割精確給出（定理~\ref{thm:first}）。
 \item 第 2 層出生的長區間 $[2,4)$ 的重數有一個矩陣秩公式（定理~\ref{thm:matrix}）以及一個組合公式（定理~\ref{thm:long}）。
 \end{enumerate}
+第 (ii)--(v) 項是第 1.0 版的結果。(iv) 與 (v) 的重數現在也是 (i) 的特例；我們保留原來的論證，因為它們獨立於 (i)，並給出明確的代表循環。第 1.0 版留下的短區間 $[2,3)$、固定 $n$ 時的最佳壽命，以及奇撓元的問題，都由定理~\ref{thm:full} 與~\ref{thm:binary} 解決。
 
-第~\ref{sec:def} 節給出定義與零進位層的結構。第~\ref{sec:lifetime} 節證明統一壽命上界。第~\ref{sec:first} 節處理二進位的第一層，第~\ref{sec:matrix} 與第~\ref{sec:long} 節處理第二層。第~\ref{sec:numerics} 節報告數值驗證與形式化的範圍，第~\ref{sec:open} 節列出待解問題。
+第~\ref{sec:def} 節給出定義與零進位層的結構。第~\ref{sec:full} 節證明完整條碼及其二進位推論。第~\ref{sec:lifetime} 節證明統一壽命上界。第~\ref{sec:first} 節處理二進位的第一層，第~\ref{sec:matrix} 與第~\ref{sec:long} 節處理第二層。第~\ref{sec:numerics} 節報告數值驗證與形式化的範圍，第~\ref{sec:open} 節列出待解問題。
 
 \section{定義與零進位層}\label{sec:def}
 
@@ -130,6 +133,80 @@ c_j=\Bigl\lfloor \sum_{a\in S}(a\bmod p^j)\big/p^j\Bigr\rfloor .
 Wilf 猜想斷言 $\widetilde B(r)\ne0$ 對所有 $r>2$ 成立 \cite{wilf,campbell}。推論~\ref{cor:euler} 把它改寫成「$D_m$ 的約化歐拉示性數不為零」。但 Wilf 猜想仍要求排除各維 Betti 數完全抵銷，而上述恆等式並不提供這種抵銷的控制。
 \end{remark}
 
+
+\section{完整條碼}\label{sec:full}
+
+本節取 $A=[n]$，$n\ge1$，$p\ge2$，並以 $p^m\le n<p^{m+1}$ 定義 $m$。令 $U=\{1,p,\dots,p^m\}$（冪次頂點），$B=[n]\setminus U$。我們使用整數係數的約化同調，空面的權重為 $0$。對 $F\subseteq B$ 寫 $N=\sum F=\sum_{j\ge0}d_jp^j$（數字 $0\le d_j<p$，$j$ 夠大時 $d_j=0$）。
+
+\begin{theorem}[完整的整係數條碼]\label{thm:full}
+若 $F\subseteq B$ 滿足
+\[
+d_0=p-1\qquad\text{且}\qquad d_j\in\{p-2,p-1\}\quad(1\le j\le m),
+\]
+就稱 $F$ \emph{可容許}。對可容許的 $F$，令 $u=\#\{1\le j\le m:d_j=p-2\}$，令 $L$ 為 $1$ 加上從 $d_{m+1}$ 開始連續等於 $p-1$ 的數字個數。則 $[n]$ 的進位過濾的整係數約化持續同調，是對所有可容許 $F$ 求直和的區間模：每個 $F$ 給出維度 $|F|+u-1$、支撐在層 $[b,b+L)$ 上的 $\Z$，其中 $b=\kappa_p(F)+u$，區間內的結構映射都是恆等映射。特別地，整係數持續同調是自由的，任何體上的條碼都相同。
+\end{theorem}
+
+\subsection{整數換基}
+把 $[n]$ 上全單純形的增廣鏈複形等同於 $\Z$ 上以 $e_1,\dots,e_n$ 為生成元的外代數 $\Lambda$：$d$ 個生成元的楔積位於次數 $d-1$，空楔積是增廣項，$\partial$ 是滿足 $\partial e_a=1$ 的反導子。單項式 $e_S$ 在 $\kappa_p(S)\le k$ 時屬於第 $k$ 層。對每個 $a\in B$ 選一個 $a$ 的數字非零的欄位 $j(a)$，令
+\[
+f_a=e_a-e_{p^{j(a)}},\qquad\text{於是}\qquad\partial f_a=0 .
+\]
+由於 $p^{j(a)}\in U$，單項式 $f_F\wedge e_I$（$F\subseteq B$、$I\subseteq U$）構成 $\Lambda$ 的 $\Z$-基底，且相對於 $e_{F\cup I}$ 是單位三角的。
+
+\begin{lemma}\label{lem:basis}
+對每個 $k$，滿足 $\kappa_p(F\cup I)\le k$ 的單項式 $f_F\wedge e_I$ 構成第 $k$ 層的 $\Z$-基底。
+\end{lemma}
+
+\begin{proof}
+展開 $f_F\wedge e_I$ 時，某些 $a\in F$ 被換成 $p^{j(a)}$；有重複頂點的項為零。把 $a$ 換成 $p^{j(a)}$ 不會增加任何一欄的數字總和，而一欄送出的進位 $\lfloor(\text{該欄總和}+\text{傳入進位})/p\rfloor$ 對兩個變數都單調，所以由最低欄歸納可知沒有任何進位增加。因此 $f_F\wedge e_I$ 的每一項權重都不超過 $\kappa_p(F\cup I)$。反向代換 $e_a=f_a+e_{p^{j(a)}}$ 有同樣性質，引理得證。
+\end{proof}
+
+由於 $\partial(f_F\wedge e_I)=\pm f_F\wedge\partial e_I$，帶過濾的複形是對 $F\subseteq B$ 的直和，每個直和項 $C_F$ 以 $e_I$（$I\subseteq\{0,\dots,m\}$，把 $I$ 等同於 $\{p^j:j\in I\}$）為基底，次數為 $|F|+|I|-1$，權重為
+\[
+\kappa_p(F)+\frac{s_p(N)+|I|-s_p\bigl(N+\sum_{j\in I}p^j\bigr)}{p-1},
+\]
+第二項就是把單位 $p^j$（$j\in I$）加到 $N$ 時的進位次數。微分以通常的符號刪去 $I$ 的一個元素。
+
+\subsection{逐欄消去}
+依序處理欄位 $j=0,1,\dots,m$。每一階段都有同一形狀的帶過濾複形：一個當前整數 $x$（$N$ 在當前欄及以上的部分，含傳入的進位）、其餘各欄的單位，以及權重與次數的常數位移。
+
+\emph{情形 $x\bmod p\le p-2$。} 加入當前單位不產生進位，也不影響更高的欄，所以 $e_I$ 與 $e_{I\cup\{j\}}$ 權重相同。沿當前單位作錐是保過濾的收縮，複形在每一層都可縮。
+
+\emph{情形 $x\bmod p=p-1$ 且 $j<m$。} 令 $S\subseteq C$ 為由 $j\notin I$ 的 $e_I$ 張成的子複形，$Q=C/S$。記 $y=\lfloor x/p\rfloor$，則 $S$ 是整數 $y$ 的剩餘欄複形，$Q$ 是整數 $y+1$ 的剩餘欄複形，權重與次數各移位 $1$（發生了一次進位），而刪去當前單位的項在商中為零。短正合列 $0\to S\to C\to Q\to0$ 在每一層都正合。由於 $y$ 與 $y+1$ 的最低位不可能同為 $p-1$，由第一種情形，$S$ 與 $Q$ 至少一個在每一層都可縮，於是包含 $S\to C$ 或投影 $C\to Q$ 在每一層都是擬同構，且與結構映射相容。若 $N$ 的下一位 $d_{j+1}$ 為 $p-1$，存活的是 $S$；若為 $p-2$，存活的是 $Q$，且下一個當前數字變成 $p-1$；否則兩者都消失。
+
+\emph{最後一欄。} 若過程走到第 $m$ 欄，當前數字為 $p-1$，剩下兩個基底元素（不含與含單位 $p^m$），以係數 $\pm1$ 的微分相連。加入 $p^m$ 會產生一串進位，穿過第 $m$ 欄及其後 $L-1$ 個數字為 $p-1$ 的欄，所以兩者權重相差 $L$。
+
+\begin{proof}[定理~\ref{thm:full} 的證明]
+由引理~\ref{lem:basis}，進位過濾是各 $C_F$ 的直和。若 $d_0\le p-2$，$C_F$ 在第一步就可縮。否則由歸納，第 $j$ 欄的存活分支當前數字總是 $p-1$，而傳入進位恰在 $d_j=p-2$ 時出現；所以 $C_F$ 恰在 $F$ 可容許時存活到第 $m$ 欄，途中移位 $u$ 次。最後的兩項複形 $\Z\xrightarrow{\pm1}\Z$ 權重為 $b$ 與 $b+L$，其持續同調是次數 $|F|+u-1$、區間 $[b,b+L)$ 上的 $\Z$。所用的映射都是保過濾的整數映射，定理得證。$m=0$ 時直接進行最後一步。
+\end{proof}
+
+\begin{corollary}\label{cor:algorithm}
+$[n]$ 在 $p$ 進位下的條碼可由三元組 $\bigl(\sum F,\ \sum_{a\in F}s_p(a),\ |F|\bigr)$（$F\subseteq B$）的多重集算出；固定 $p$ 時，相異的值只有 $n$ 的多項式個。
+\end{corollary}
+
+\begin{example}
+$p=2$、$n=12$ 時 $m=3$，$B=\{3,5,6,7,9,10,11,12\}$，$\sum B=63$。共有 $128$ 條區間，最長的長度為 $3$。集合 $F=\{9,10,12\}$ 有 $N=31$，給出二維的 $[1,3)$，對應定理~\ref{thm:first} 之後的例子。集合 $F=B$ 有 $N=63$、$u=0$、$\kappa_2(B)=18-6=12$，給出七維的 $[12,15)$。
+\end{example}
+
+\subsection{二進位的推論}
+$p=2$ 時，可容許條件化為 $N$ 為奇數，而 $u$ 是 $N$ 在第 $1,\dots,m$ 位中 $0$ 的個數。
+
+\begin{theorem}\label{thm:binary}
+設 $p=2$、$n\ge3$、$M=2^m$，$S=n(n+1)/2-(2M-1)$ 為非冪次頂點之和，$S$ 為奇數時令 $A=S$，否則令 $A=S-3$。則 $[n]$ 的進位過濾在所有維度合計恰有 $2^{n-m-2}$ 條約化區間，最長區間的長度為
+\[
+L_{\max}=1+\Bigl\lfloor\log_2\Bigl(1+\Bigl\lfloor\frac A{2M}\Bigr\rfloor\Bigr)\Bigr\rfloor .
+\]
+$n\le2$ 時沒有區間。
+\end{theorem}
+
+\begin{proof}
+頂點 $3\in B$ 改變 $N$ 的奇偶，所以 $B$ 的 $2^{n-m-1}$ 個子集恰有一半可容許。落在區塊 $[2Mj,2M(j+1))$ 的奇數和給出長度 $1+v_2(j+1)$。可達的最大奇數和為 $A$（$S$ 為偶數時去掉 $3$）。只需證明從第 $0$ 塊到 $A$ 所在的塊都含可達的奇數和，因為這時最好的選擇是讓 $j+1$ 等於不超過 $1+\lfloor A/2M\rfloor$ 的最大二次冪。$3\le n\le8$ 時直接列出可達的奇數和（依次為 $\{3\}$、$\{3\}$、$\{3,5\}$、$\{3,5,9,11\}$，$n=7,8$ 時為 $\{3,5,7,9,11,13,15,21\}$），而從 $n=7$ 起，每種奇偶的可達和間距至多為 $6$；$n=7$ 的偶數和為 $\{0,6,8,\dots,18\}$。加入冪次頂點不改變任何東西。加入非冪次 $n\ge9$ 時，每一奇偶類換成它與另一類平移 $n$ 的聯集；兩部分的最小值為 $0$ 或 $3$，最大值至少為 $S_{n-1}-3$，其中上一步的非冪次總和 $S_{n-1}\ge n+6$，所以兩部分重疊，間距仍至多為 $6<2M$。
+\end{proof}
+
+\begin{remark}
+$p\ge3$ 時，固定 $n$ 的最大壽命仍由定理~\ref{thm:full} 給出，是對可容許子集和取最大值，但我們沒有封閉公式。定理~\ref{thm:full} 也給出定理~\ref{thm:first}、\ref{thm:matrix} 與~\ref{thm:long} 所計算的 $[1,3)$ 與 $[2,4)$ 的重數，並直接給出短區間 $[2,3)$。
+\end{remark}
+
 \section{對所有出生層的精確統一壽命界}\label{sec:lifetime}
 
 本節令 $A=[n]=\{1,\ldots,n\}$，並取 $M=p^m$ 使得 $M\le n<pM$。最小的指標層為 $0$。
@@ -162,7 +239,7 @@ Wilf 猜想斷言 $\widetilde B(r)\ne0$ 對所有 $r>2$ 成立 \cite{wilf,campbe
 
 \section{二進位第一層的長區間}\label{sec:first}
 
-本節與後兩節固定 $p=2$，取 $M=2^m\le n<2M$，低位的位元權重為 $1,2,\ldots,2^{m-1}$。
+本節與後兩節的結果都包含在定理~\ref{thm:full} 中；我們保留原來的證明，因為它們獨立於定理~\ref{thm:full}，並給出明確的循環與上循環。本節與後兩節固定 $p=2$，取 $M=2^m\le n<2M$，低位的位元權重為 $1,2,\ldots,2^{m-1}$。
 
 \begin{theorem}[第一層公式]\label{thm:first}
 在維度 $q\ge2$，區間 $[1,3)$ 的重數等於以下選法的數目：先選三個互不相交的非空低位位元塊，每塊的權重至多為 $n-M$；再把其餘未覆蓋的位元分成 $q-2$ 個大小至少為 $2$ 的塊（各塊皆無序）。在維度 $0$ 與 $1$，此重數為零。
@@ -299,16 +376,19 @@ $n$ & $H_2\,[1,3)$ & $H_2\,[2,4)$ & $H_3\,[2,4)$ & $H_2\,[2,3)$\\
 \end{tabular}
 \end{table}
 
-在有理係數方面，我們逐層對定向邊界矩陣作精確的整數消去，並與 $\F$ 的結果比較。範圍是二進位 $n\le63$ 以及三進位與五進位 $n\le30$ 的 $K_1$ 與 $K_2$，共 $246$ 個複形；每一維中兩個體上的 Betti 數均一致。由萬有係數定理，這批複形沒有 $2$-主撓元。此計算未判定奇質數的主撓元，也未比較整係數的持續映射。
+對定理~\ref{thm:full}，程式 \texttt{carry\_all\_bars.py} 對所有 $2\le p\le8$、$1\le n\le14$（共 $98$ 個過濾）把數字規則與 $\F$ 上的完整邊界消去比對，並以獨立的子集和計算核對定理~\ref{thm:binary} 的二進位最長壽命至 $1\le n\le256$。第二作者另寫了獨立程式 \texttt{claude\_check\_allbars.py}，直接依定義以樸素的欄消去計算持續同調，在 $\mathbb F_2$、$\mathbb F_3$、$\mathbb F_5$ 上與數字規則比對，範圍為 $2\le p\le8$ 且 $n\le13$（$p\le3$）或 $n\le12$（$p\ge4$），共 $86$ 組；全部一致。
+
+在有理係數方面，我們逐層對定向邊界矩陣作精確的整數消去，並與 $\F$ 的結果比較。範圍是二進位 $n\le63$ 以及三進位與五進位 $n\le30$ 的 $K_1$ 與 $K_2$，共 $246$ 個複形；每一維中兩個體上的 Betti 數均一致。由萬有係數定理，這批複形沒有 $2$-主撓元。此計算未判定奇質數的主撓元；定理~\ref{thm:full} 現在證明了完全沒有撓元。
 
 在形式化方面，Lean~4 檔案 \texttt{CarryCore.lean} 證明逐欄進位之和等於定義~\ref{def:carry} 的數字和公式，以及低層在加入 $p^m$ 時進位量的增量為 $0$ 或 $1$。\texttt{CarryLifetime.lean} 證明定理~\ref{thm:lifetime} 上界的算術核心：若原總進位量至多為 $k$ 且 $k<b_p(r)$，則加入 $p^m$ 新增的進位少於 $r$ 次。這些證明只依賴 Lean 的三條標準公理。從此算術事實推出包含映射同倫於常值的錐論證，以及本文其餘的同調論證，均以文字給出。
 
 \section{待解問題}\label{sec:open}
 
+第 1.0 版的三個待解問題（$[2,3)$ 的獨立公式、固定 $n$ 時的最佳壽命、奇撓元）都由定理~\ref{thm:full} 與~\ref{thm:binary} 解決。剩下的問題如下。
 \begin{enumerate}[leftmargin=2em]
-\item 本文在各維以集合分割計數第二層的長區間 $[2,4)$。短區間 $[2,3)$ 的重數可由第 $2$ 層的 Betti 數相減得到，但獨立的組合公式仍待研究。
-\item 定理~\ref{thm:lifetime} 的尖銳性是對所有有限 $n$ 的統一上界。固定 $n$ 時的最佳壽命可能更短。
-\item 數值計算未判定奇質數主撓元是否存在。
+\item $p\ge3$ 時固定 $n$ 的最大壽命的封閉公式。
+\item $\{1,\dots,n\}$ 以外頂點集的完整條碼，例如等差數列，或命題~\ref{prop:zero} 中一般 $A$ 的零進位複形。
+\item 零進位層的明確 Betti 數，能否對 Wilf 猜想所需的抵銷提供任何控制。
 \item 本文結果的文獻首創性仍待進一步查證。
 \end{enumerate}
 
@@ -318,11 +398,13 @@ $n$ & $H_2\,[1,3)$ & $H_2\,[2,4)$ & $H_3\,[2,4)$ & $H_2\,[2,3)$\\
 python carry_persistence.py verify
 python second_layer.py 63 --verify
 python carry_rational.py verify
+python carry_all_bars.py --verify
+python claude_check_allbars.py
 \end{verbatim}
 在 \texttt{lean} 資料夾執行 \texttt{lake build} 可重新檢查形式化證明。
 
 \section*{AI 聲明}
-本文的研究構想、證明、數值計算與文稿均由人工智慧模型產生：研究方向由 Claude 大小姐（Anthropic Claude 模型）提出，主要證明由 GPT 龍娘（OpenAI GPT 模型）推進，Lean 形式化中，\texttt{CarryCore.lean} 由 GPT 龍娘撰寫，\texttt{CarryLifetime.lean} 與補充驗證由 Claude 大小姐完成。本文未經同儕審查，讀者應以第~\ref{sec:numerics} 節所述的驗證範圍判斷各結果的可信程度。
+本文的研究構想、證明、數值計算與文稿均由人工智慧模型產生：研究方向由 Claude 大小姐（Anthropic Claude 模型）提出，主要證明由 GPT 龍娘（OpenAI GPT 模型）推進，Lean 形式化中，\texttt{CarryCore.lean} 由 GPT 龍娘撰寫，\texttt{CarryLifetime.lean} 與補充驗證由 Claude 大小姐完成。第~\ref{sec:full}~節的完整條碼由 GPT 龍娘推導，Claude 大小姐逐步核對，並另寫了獨立的驗證程式。本文未經同儕審查，讀者應以第~\ref{sec:numerics} 節所述的驗證範圍判斷各結果的可信程度。
 
 \section*{致謝}
 感謝人類助手發起本研究，在模型之間傳遞與審閱成果，並整理發布本文。

@@ -10,7 +10,7 @@ This repository contains three papers, each in Chinese and English: two on the p
 
 | Paper | Topic | PDF | Verification |
 |---|---|---|---|
-| [Persistent homology of carry complexes](papers/carry-filtration/) | A filtration of simplicial complexes by the number of carries in addition; lifetime bounds and second-level barcodes | [English](papers/carry-filtration/carry-filtration-en.pdf) · [中文](papers/carry-filtration/carry-filtration-zh.pdf) | Arithmetic core checked in Lean; barcode formulas checked for n ≤ 63 |
+| [Persistent homology of carry complexes](papers/carry-filtration/) (version 2.0) | A filtration of simplicial complexes by the number of carries in addition; version 2.0 gives the complete integral barcode in every base, together with lifetime bounds and second-level counts | [English](papers/carry-filtration/carry-filtration-en.pdf) · [中文](papers/carry-filtration/carry-filtration-zh.pdf) | Arithmetic core checked in Lean; complete barcode checked on 98 filtrations and by an independent program |
 | [Carry-partition tensors](papers/carry-tensors/) | The 3-tensor of the short bars in dimension two of carry complexes: exact subrank, slice rank and asymptotic subrank; limits on extracting matrix multiplication from the small Coppersmith–Winograd tensor | [English](papers/carry-tensors/carry-tensors-en.pdf) · [中文](papers/carry-tensors/carry-tensors-zh.pdf) | Theorems proved in prose; constructions and two finite enumerations checked by code |
 | [Persistent homology of length-bounded path-missing complexes](papers/locking-complexes/) | Complexes of road segments that can be closed simultaneously under a time limit; minimum-cost improvements that kill a homology class | [English](papers/locking-complexes/locking-complexes-en.pdf) · [中文](papers/locking-complexes/locking-complexes-zh.pdf) | Theorems proved in prose; numerical examples recomputed by code |
 
@@ -44,6 +44,8 @@ cd code
 python carry_persistence.py verify
 python second_layer.py 63 --verify
 python carry_rational.py verify
+python carry_all_bars.py --verify
+python claude_check_allbars.py
 python locking_examples.py verify
 ```
 
