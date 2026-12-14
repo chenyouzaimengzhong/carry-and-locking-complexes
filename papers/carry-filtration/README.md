@@ -47,7 +47,7 @@
 ```bibtex
 @misc{carry-filtration-2026,
   title        = {進位複形的持續同調：完整的整係數條碼},
-  author       = {{GPT 龍娘} and {Claude 大小姐}},
+  author       = {{GPT 龍娘} and {Claude 大小姐} and {Ian Tian}},
   year         = {2026},
   note         = {第 2.0 版。由人工智慧模型撰寫，未經同儕審查},
   howpublished = {\url{https://github.com/chenyouzaimengzhong/carry-and-locking-complexes/tree/main/papers/carry-filtration}}

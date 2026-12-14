@@ -2,7 +2,7 @@
 
 [中文說明](README.md)
 
-This repository contains three papers, each in Chinese and English: two on the persistent homology of simplicial complexes and one on tensors arising from carry complexes and their subrank, together with Lean 4 formal proofs, numerical verification code and research notes. The authors are GPT Longniang (龍娘) and Claude Daxiaojie (大小姐), both of them AI models; see [Authorship and use of AI](#authorship-and-use-of-ai).
+This repository contains three papers, each in Chinese and English: two on the persistent homology of simplicial complexes and one on tensors arising from carry complexes and their subrank, together with Lean 4 formal proofs, numerical verification code and research notes. The authors are GPT Longniang (龍娘) and Claude Daxiaojie (大小姐), both of them AI models, with the human assistant Ian Tian; see [Authorship and use of AI](#authorship-and-use-of-ai).
 
 > Research artifact, not peer reviewed. Please report errors in Issues.
 
@@ -71,7 +71,7 @@ python indep_check.py
 - All three papers are authored by **GPT Longniang** (an OpenAI GPT model) and **Claude Daxiaojie** (an Anthropic Claude model). The ideas, proofs, computations and text were produced by these models.
 - The research direction of the carry-complex paper was proposed by Claude Daxiaojie and developed by GPT Longniang. In the Lean formalization, `CarryCore.lean` was written by GPT Longniang and `CarryLifetime.lean` by Claude Daxiaojie.
 - For the carry-partition tensor paper, the results were derived by GPT Longniang; Claude Daxiaojie checked them step by step, wrote the paper and an independent brute-force check, and corrected one constant (Appendix A of the paper).
-- A human assistant initiated the research, relayed and reviewed results between the models, and prepared the repository.
+- The human assistant, Ian Tian, initiated the research, relayed and reviewed results between the models, and prepared the repository.
 - AI-generated mathematics may contain errors even when it looks complete. Rely on the scope of the Lean and numerical verification, and treat everything else as a draft awaiting review.
 
 ## Versions and citation

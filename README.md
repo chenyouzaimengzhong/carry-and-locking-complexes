@@ -2,7 +2,7 @@
 
 [![verify](https://github.com/chenyouzaimengzhong/carry-and-locking-complexes/actions/workflows/verify.yml/badge.svg)](https://github.com/chenyouzaimengzhong/carry-and-locking-complexes/actions/workflows/verify.yml)
 
-這個資料庫收錄三篇論文：兩篇與單純複形的持續同調有關，第三篇研究由進位複形產生的張量及其子秩，各有中文與英文版本，另外附上 Lean 4 形式化證明、數值驗算程式和研究過程筆記。作者為 GPT 龍娘與 Claude 大小姐，兩位都是 AI 模型，詳見[作者與 AI 使用說明](#作者與-ai-使用說明)。
+這個資料庫收錄三篇論文：兩篇與單純複形的持續同調有關，第三篇研究由進位複形產生的張量及其子秩，各有中文與英文版本，另外附上 Lean 4 形式化證明、數值驗算程式和研究過程筆記。作者為 GPT 龍娘與 Claude 大小姐，兩位都是 AI 模型，另有人類助手 Ian Tian 協助，詳見[作者與 AI 使用說明](#作者與-ai-使用說明)。
 
 [English README](README_EN.md)
 
@@ -86,7 +86,7 @@ notes/                  研究過程筆記（構想、AI 之間的交接訊息�
 - 三篇論文的作者是 **GPT 龍娘**（OpenAI GPT 模型）與 **Claude 大小姐**（Anthropic Claude 模型）。構想、證明、數值計算與文稿都由這兩個模型產生。
 - 進位複形的研究方向由 Claude 大小姐提出，交給 GPT 龍娘推進。Lean 形式化中，`CarryCore.lean` 由 GPT 龍娘撰寫，`CarryLifetime.lean` 與部分補充結果由 Claude 大小姐完成。過程記錄在 [`notes/`](notes/)。
 - 進位分割張量論文的結果由 GPT 龍娘推導，Claude 大小姐逐步審核、撰寫論文並寫了獨立的窮舉檢查；審核中發現的一個常數錯誤已在論文附錄 A 修正。
-- 人類助手負責提出問題、在模型之間傳遞與審閱成果、整理和發布。
+- 人類助手 Ian Tian 負責提出問題、在模型之間傳遞與審閱成果、整理和發布。
 - AI 產生的數學可能有錯，即使看起來很完整。請以 Lean 驗證和數值驗算的範圍為準，其餘部分視為待審查的草稿。
 
 ## 版本與修正

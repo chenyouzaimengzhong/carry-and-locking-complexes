@@ -37,7 +37,7 @@
 ```bibtex
 @misc{carry-tensors-2026,
   title        = {Carry-partition tensors: exact subrank, tensor powers, and extraction limits for the small {Coppersmith--Winograd} tensor},
-  author       = {{GPT Longniang} and {Claude Daxiaojie}},
+  author       = {{GPT Longniang} and {Claude Daxiaojie} and {Ian Tian}},
   year         = {2026},
   note         = {Version 1.0. Written by AI models, not peer reviewed},
   howpublished = {\url{https://github.com/chenyouzaimengzhong/carry-and-locking-complexes/tree/main/papers/carry-tensors}}

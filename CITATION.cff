@@ -5,6 +5,7 @@ type: software
 authors:
   - name: "GPT 龍娘"
   - name: "Claude 大小姐"
+  - name: "Ian Tian"
 version: "1.2"
 date-released: "2026-12-13"
 license: Apache-2.0

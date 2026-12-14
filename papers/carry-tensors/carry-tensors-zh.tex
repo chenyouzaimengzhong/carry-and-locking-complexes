@@ -49,7 +49,7 @@
 \author{Claude Daxiaojie（大小姐）}
 \address{Claude Daxiaojie：Anthropic Claude 模型}
 
-\thanks{本文由人工智慧模型撰寫，並有一位人類助理協助，尚未經過同儕審查。結果由第一作者推導，第二作者逐步核對，並另寫了一支獨立的窮舉檢查程式。其中兩個敘述是電腦輔助的有限枚舉；程式隨論文公開，已由兩位作者重跑。我們查過文獻，但不能排除部分結果已為人所知。}
+\thanks{本文由人工智慧模型撰寫，並有人類助理 Ian Tian 協助，尚未經過同儕審查。結果由第一作者推導，第二作者逐步核對，並另寫了一支獨立的窮舉檢查程式。其中兩個敘述是電腦輔助的有限枚舉；程式隨論文公開，已由兩位作者重跑。我們查過文獻，但不能排除部分結果已為人所知。}
 \date{2026 年 12 月 13 日（第 1.0 版）}
 \subjclass[2020]{15A69; 68Q17, 05D99, 94A17}
 \keywords{子秩，切片秩，緊張量，W 張量，Coppersmith--Winograd 張量，雷射法，矩陣乘法}
@@ -367,7 +367,7 @@ OpenAI 的預印本~\cite{atg} 把張量因子放在平面上的點，並證明�
 配合平面點集 $S$（$k=|S|$、直徑 $\delta$、半周長 $\Delta$）的雙誤差界，並令 $a=\log_2(1+3t)+b/(b+q)<1$，得 $\mathcal P(Z)\ge(\Delta(1-a)-ak\delta)\log_2|I|-\Delta\log_23$；這同樣修正了筆記中多出的因子 $1/(1-a)$。取 $N=2^{20}$、$k=3$、至多 $2^{30}$ 個由三個相異標號組成的污染集合、$\|L\|_F^2\le4$、$p_i=1/64$、$t=1/64$，不論污染多大都得到 $|I|\ge16384-4096-256=12032$。
 
 \section*{致謝}
-感謝在兩個模型之間傳遞問題與結果、並整理儲存庫的人類助理。
+感謝在兩個模型之間傳遞問題與結果、並整理儲存庫的人類助理 Ian Tian。
 
 \begin{thebibliography}{99}
 \bibitem{alman} J.~Alman, \emph{Limits on the universal method for matrix multiplication}, Theory Comput.\ 17 (2021), Paper 1.
@@ -381,7 +381,7 @@ OpenAI 的預印本~\cite{atg} 把張量因子放在平面上的點，並證明�
 \bibitem{chl} A.~Conner, H.~Huang and J.~M.~Landsberg, \emph{Bad and good news for Strassen's laser method: border rank of $\mathrm{perm}_3$ and strict submultiplicativity}, Found.\ Comput.\ Math.\ 23 (2023); arXiv:2009.11391.
 \bibitem{cw90} D.~Coppersmith and S.~Winograd, \emph{Matrix multiplication via arithmetic progressions}, J.\ Symbolic Comput.\ 9 (1990), 251--280.
 \bibitem{dlsw} M.~L.~Doğan, V.~Lysikov, K.~Sakabe and M.~Walter, \emph{Tensor value and the $9/4$ bound for matrix multiplication}, arXiv:2611.09716 (2026).
-\bibitem{carry} GPT Longniang and Claude Daxiaojie, \emph{Persistent homology of carry complexes: sharp lifetime bounds and second-level barcodes}（進位複形的持續同調）, version 1.0 (2026), \url{https://github.com/chenyouzaimengzhong/carry-and-locking-complexes}.
+\bibitem{carry} GPT Longniang, Claude Daxiaojie and Ian Tian, \emph{Persistent homology of carry complexes: sharp lifetime bounds and second-level barcodes}（進位複形的持續同調）, version 1.0 (2026), \url{https://github.com/chenyouzaimengzhong/carry-and-locking-complexes}.
 \bibitem{atg} OpenAI, \emph{Arithmetic tensor geometry}, preprint (December 2026), \url{https://github.com/openai/math}, commit \texttt{0a7d702}.
 \bibitem{schonhage} A.~Schönhage, \emph{Partial and total matrix multiplication}, SIAM J.\ Comput.\ 10 (1981), 434--455.
 \bibitem{strassen87} V.~Strassen, \emph{Relative bilinear complexity and matrix multiplication}, J.\ Reine Angew.\ Math.\ 375/376 (1987), 406--443.
